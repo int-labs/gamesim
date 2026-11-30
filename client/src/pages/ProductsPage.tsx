@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Checkbox, DataTable, Heading, Input, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getProducts, createProduct, deleteProduct, getSimulationTypes } from "../api";
+import { getProducts, createProduct, deleteProduct, getSimulationTypes, getSegments } from "../api";
 import type { Product } from "../types";
 
 const BLANK = {
@@ -71,6 +71,23 @@ export default function ProductsPage() {
   }, []);
   const typeOptions = simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }));
 
+  // Segments of the chosen type only, one list for the filter and one for the create form.
+  const [filterSegments, setFilterSegments] = useState<any[]>([]);
+  const [formSegments, setFormSegments] = useState<any[]>([]);
+  useEffect(() => {
+    if (!filterSimType) { setFilterSegments([]); return; }
+    getSegments(filterSimType)
+      .then((res) => setFilterSegments(res.data?.data ?? res.data ?? []))
+      .catch((e: any) => setError(e.message));
+  }, [filterSimType]);
+  useEffect(() => {
+    if (!form.simulationTypeId) { setFormSegments([]); return; }
+    getSegments(form.simulationTypeId)
+      .then((res) => setFormSegments(res.data?.data ?? res.data ?? []))
+      .catch((e: any) => setError(e.message));
+  }, [form.simulationTypeId]);
+  const segmentOptions = (list: any[]) => list.map((s: any) => ({ value: s._id, label: s.name || "(unnamed segment)" }));
+
   const handleCreate = async () => {
     setLoading(true);
     setError("");
@@ -112,15 +129,16 @@ export default function ProductsPage() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <Select label="Filter by Simulation Type" placeholder="-- all --" value={filterSimType || null} onValueChange={(v) => setFilterSimType(v ?? "")} options={typeOptions} />
-        <TextField label="Filter Segment ID" value={filterSegment} onChange={e => setFilterSegment(e.target.value)} />
+        {/* Changing the type clears the segment: one from the previous type stays selectable otherwise */}
+        <Select label="Filter by Simulation Type" placeholder="-- all --" value={filterSimType || null} onValueChange={(v) => { setFilterSimType(v ?? ""); setFilterSegment(""); }} options={typeOptions} />
+        <Select label="Filter by Segment" placeholder="-- all --" value={filterSegment || null} onValueChange={(v) => setFilterSegment(v ?? "")} disabled={!filterSimType} options={segmentOptions(filterSegments)} />
       </div>
 
       <Card>
         <Heading level={3}>Create</Heading>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Simulation Type" placeholder="-- select --" value={form.simulationTypeId || null} onValueChange={(v) => setForm(f => ({ ...f, simulationTypeId: v ?? "" }))} options={typeOptions} />
-          <TextField label="Segment ID" value={form.segmentId} onChange={e => setForm(f => ({ ...f, segmentId: e.target.value }))} />
+          <Select label="Simulation Type" placeholder="-- select --" value={form.simulationTypeId || null} onValueChange={(v) => setForm(f => ({ ...f, simulationTypeId: v ?? "", segmentId: "" }))} options={typeOptions} />
+          <Select label="Segment" placeholder="-- select --" value={form.segmentId || null} onValueChange={(v) => setForm(f => ({ ...f, segmentId: v ?? "" }))} disabled={!form.simulationTypeId} options={segmentOptions(formSegments)} />
           <TextField label="Product Name" value={form.productName} onChange={e => setForm(f => ({ ...f, productName: e.target.value }))} />
           <TextField label="Product Type" value={form.productType} onChange={e => setForm(f => ({ ...f, productType: e.target.value }))} />
           <TextField label="Description" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, DataTable, Heading, PageHeader, Select, Text, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getResults, downloadRoundReport, getSimulations, getSimulationTypes } from "../api";
+import { getResults, downloadRoundReport, getSimulations, getSimulationTypes, getProducts, getSegments } from "../api";
 import type { Result } from "../types";
 
 export default function ResultsPage() {
@@ -30,6 +30,19 @@ export default function ResultsPage() {
         const all = res.data?.data ?? res.data ?? [];
         setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === selectedSimType));
       })
+      .catch((e: any) => setError(e.message));
+  }, [selectedSimType]);
+
+  // The chosen type's own products and segments, listed by name.
+  const [products, setProducts] = useState<any[]>([]);
+  const [segments, setSegments] = useState<any[]>([]);
+  useEffect(() => {
+    if (!selectedSimType) { setProducts([]); setSegments([]); return; }
+    getProducts(selectedSimType)
+      .then((res) => setProducts(res.data?.data ?? res.data ?? []))
+      .catch((e: any) => setError(e.message));
+    getSegments(selectedSimType)
+      .then((res) => setSegments(res.data?.data ?? res.data ?? []))
       .catch((e: any) => setError(e.message));
   }, [selectedSimType]);
 
@@ -84,7 +97,7 @@ export default function ResultsPage() {
           placeholder="-- select --"
           value={selectedSimType || null}
           // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
-          onValueChange={(v) => { setSelectedSimType(v ?? ""); setFilterSim(""); }}
+          onValueChange={(v) => { setSelectedSimType(v ?? ""); setFilterSim(""); setFilterProduct(""); setFilterSegment(""); }}
           options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
         />
         <Select
@@ -96,8 +109,22 @@ export default function ResultsPage() {
           options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
         />
         <TextField label="Filter Round#" type="number" value={filterRound} onChange={e => setFilterRound(e.target.value)} />
-        <TextField label="Filter Product ID" value={filterProduct} onChange={e => setFilterProduct(e.target.value)} />
-        <TextField label="Filter Segment ID" value={filterSegment} onChange={e => setFilterSegment(e.target.value)} />
+        <Select
+          label="Product"
+          placeholder="-- all --"
+          value={filterProduct || null}
+          onValueChange={(v) => setFilterProduct(v ?? "")}
+          disabled={!selectedSimType}
+          options={products.map((p: any) => ({ value: p._id, label: p.productName || "(unnamed product)" }))}
+        />
+        <Select
+          label="Segment"
+          placeholder="-- all --"
+          value={filterSegment || null}
+          onValueChange={(v) => setFilterSegment(v ?? "")}
+          disabled={!selectedSimType}
+          options={segments.map((s: any) => ({ value: s._id, label: s.name || "(unnamed segment)" }))}
+        />
         <Button variant="outline" onClick={load}>Refresh</Button>
       </div>
 
