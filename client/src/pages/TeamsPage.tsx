@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, DataTable, Heading, PageHeader, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getTeams, createTeam, deleteTeam } from "../api";
+import { Alert, Button, Card, DataTable, Heading, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
+import { getTeams, createTeam, deleteTeam, getSimulations, getSimulationTypes } from "../api";
 import type { Team } from "../types";
 
-const BLANK = { simulationId: "", teamName: "", teamLeader: "", score: 0, marketShare: 0 };
+const BLANK = { teamName: "", teamLeader: "", score: 0, marketShare: 0 };
 
 export default function TeamsPage() {
   const [rows, setRows] = useState<Team[]>([]);
@@ -11,6 +11,26 @@ export default function TeamsPage() {
   const [filterSim, setFilterSim] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+  const [selectedSimType, setSelectedSimType] = useState("");
+  const [simulations, setSimulations] = useState<any[]>([]);
+
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
+
+  // Narrowed in the browser: `GET /simulations` takes no simulationTypeId filter.
+  useEffect(() => {
+    if (!selectedSimType) { setSimulations([]); return; }
+    getSimulations()
+      .then((res) => {
+        const all = res.data?.data ?? res.data ?? [];
+        setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === selectedSimType));
+      })
+      .catch((e: any) => setError(e.message));
+  }, [selectedSimType]);
 
   const load = async () => {
     try {
@@ -24,10 +44,11 @@ export default function TeamsPage() {
   useEffect(() => { load(); }, [filterSim]);
 
   const handleCreate = async () => {
+    if (!filterSim) return;
     setLoading(true);
     setError("");
     try {
-      await createTeam({ ...form, score: Number(form.score), marketShare: Number(form.marketShare) });
+      await createTeam({ ...form, simulationId: filterSim, score: Number(form.score), marketShare: Number(form.marketShare) });
       setForm({ ...BLANK });
       await load();
     } catch (e: any) {
@@ -52,18 +73,35 @@ export default function TeamsPage() {
       <PageHeader title="Teams" />
       {error && <Alert tone="danger">{error}</Alert>}
 
-      <TextField label="Filter by Simulation ID" value={filterSim} onChange={e => setFilterSim(e.target.value)} />
+      <div className="flex flex-wrap items-end gap-4">
+        <Select
+          label="Simulation Type"
+          placeholder="-- select --"
+          value={selectedSimType || null}
+          // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
+          onValueChange={(v) => { setSelectedSimType(v ?? ""); setFilterSim(""); }}
+          options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+        />
+        <Select
+          label="Simulation"
+          placeholder="-- all --"
+          value={filterSim || null}
+          onValueChange={(v) => setFilterSim(v ?? "")}
+          disabled={!selectedSimType}
+          options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+        />
+      </div>
 
       <Card>
         <Heading level={3}>Create</Heading>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Simulation ID" value={form.simulationId} onChange={e => setForm(f => ({ ...f, simulationId: e.target.value }))} />
           <TextField label="Team Name" value={form.teamName} onChange={e => setForm(f => ({ ...f, teamName: e.target.value }))} />
           <TextField label="Team Leader" value={form.teamLeader} onChange={e => setForm(f => ({ ...f, teamLeader: e.target.value }))} />
           <TextField label="Score" type="number" value={form.score} onChange={e => setForm(f => ({ ...f, score: Number(e.target.value) }))} />
           <TextField label="Market Share" type="number" value={form.marketShare} onChange={e => setForm(f => ({ ...f, marketShare: Number(e.target.value) }))} />
         </div>
-        <Button className="self-start" onClick={handleCreate} disabled={loading}>Create</Button>
+        {/* A new team joins the simulation chosen above */}
+        <Button className="self-start" onClick={handleCreate} disabled={loading || !filterSim}>Create</Button>
       </Card>
 
       <Card>

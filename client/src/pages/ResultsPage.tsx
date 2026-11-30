@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, DataTable, Heading, PageHeader, Text, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getResults, downloadRoundReport } from "../api";
+import { Alert, Button, Card, DataTable, Heading, PageHeader, Select, Text, TextField, type DataTableColumn } from "@stratagem/design-system";
+import { getResults, downloadRoundReport, getSimulations, getSimulationTypes } from "../api";
 import type { Result } from "../types";
 
 export default function ResultsPage() {
@@ -12,6 +12,26 @@ export default function ResultsPage() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [downloading, setDownloading] = useState<"decisions" | "competitor" | null>(null);
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+  const [selectedSimType, setSelectedSimType] = useState("");
+  const [simulations, setSimulations] = useState<any[]>([]);
+
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
+
+  // Narrowed in the browser: `GET /simulations` takes no simulationTypeId filter.
+  useEffect(() => {
+    if (!selectedSimType) { setSimulations([]); return; }
+    getSimulations()
+      .then((res) => {
+        const all = res.data?.data ?? res.data ?? [];
+        setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === selectedSimType));
+      })
+      .catch((e: any) => setError(e.message));
+  }, [selectedSimType]);
 
   /**
    * Both reports are built for ONE simulation and ONE round, so they reuse the
@@ -59,14 +79,29 @@ export default function ResultsPage() {
       {note && <Alert tone="success">{note}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <TextField label="Filter Sim ID" value={filterSim} onChange={e => setFilterSim(e.target.value)} />
+        <Select
+          label="Simulation Type"
+          placeholder="-- select --"
+          value={selectedSimType || null}
+          // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
+          onValueChange={(v) => { setSelectedSimType(v ?? ""); setFilterSim(""); }}
+          options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+        />
+        <Select
+          label="Simulation"
+          placeholder="-- all --"
+          value={filterSim || null}
+          onValueChange={(v) => setFilterSim(v ?? "")}
+          disabled={!selectedSimType}
+          options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+        />
         <TextField label="Filter Round#" type="number" value={filterRound} onChange={e => setFilterRound(e.target.value)} />
         <TextField label="Filter Product ID" value={filterProduct} onChange={e => setFilterProduct(e.target.value)} />
         <TextField label="Filter Segment ID" value={filterSegment} onChange={e => setFilterSegment(e.target.value)} />
         <Button variant="outline" onClick={load}>Refresh</Button>
       </div>
 
-      {/* Exports use the Sim ID and Round# filters above so the PDF covers what the table shows */}
+      {/* Exports use the Simulation and Round# filters above so the PDF covers what the table shows */}
       <Card variant="panel">
         <Heading level={3} variant="heading-sm">Export round reports</Heading>
         <div className="flex flex-wrap gap-2">
@@ -79,9 +114,9 @@ export default function ResultsPage() {
         </div>
         <Text variant="caption" tone="muted">
           {canExport
-            ? <>Uses <strong>Sim ID</strong> and <strong>Round#</strong> above. The competitor report&apos;s
+            ? <>Uses <strong>Simulation</strong> and <strong>Round#</strong> above. The competitor report&apos;s
               leaderboard is scored from <strong>Leaderboard Config</strong> for this simulation&apos;s type.</>
-            : <>Set <strong>Filter Sim ID</strong> and <strong>Filter Round#</strong> to enable.</>}
+            : <>Choose a <strong>Simulation</strong> and set <strong>Filter Round#</strong> to enable.</>}
         </Text>
       </Card>
 

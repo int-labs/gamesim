@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Alert, Button, Card, DataTable, PageHeader, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getDecisions, deleteDecision } from "../api";
+import { Alert, Button, Card, DataTable, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
+import { getDecisions, deleteDecision, getSimulations, getSimulationTypes } from "../api";
 
 export default function DecisionsPage() {
   const [filterSim, setFilterSim]     = useState("");
@@ -8,6 +8,26 @@ export default function DecisionsPage() {
   const [filterRound, setFilterRound] = useState("");
   const [rows, setRows]               = useState<any[]>([]);
   const [error, setError]             = useState("");
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+  const [selectedSimType, setSelectedSimType] = useState("");
+  const [simulations, setSimulations]         = useState<any[]>([]);
+
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
+
+  // Narrowed in the browser: `GET /simulations` takes no simulationTypeId filter.
+  useEffect(() => {
+    if (!selectedSimType) { setSimulations([]); return; }
+    getSimulations()
+      .then((res) => {
+        const all = res.data?.data ?? res.data ?? [];
+        setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === selectedSimType));
+      })
+      .catch((e: any) => setError(e.message));
+  }, [selectedSimType]);
 
   const load = async () => {
     if (!filterSim) {
@@ -44,7 +64,22 @@ export default function DecisionsPage() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <TextField label="Filter Sim ID (required)" value={filterSim} onChange={e => setFilterSim(e.target.value)} />
+        <Select
+          label="Simulation Type"
+          placeholder="-- select --"
+          value={selectedSimType || null}
+          // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
+          onValueChange={(v) => { setSelectedSimType(v ?? ""); setFilterSim(""); }}
+          options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+        />
+        <Select
+          label="Simulation (required)"
+          placeholder="-- select --"
+          value={filterSim || null}
+          onValueChange={(v) => setFilterSim(v ?? "")}
+          disabled={!selectedSimType}
+          options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+        />
         <TextField label="Filter Team ID" value={filterTeam} onChange={e => setFilterTeam(e.target.value)} />
         <TextField label="Filter Round#" type="number" value={filterRound} onChange={e => setFilterRound(e.target.value)} />
       </div>

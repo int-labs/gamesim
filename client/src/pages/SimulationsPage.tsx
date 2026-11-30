@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, DataTable, DatePicker, Heading, Input, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getSimulations, createSimulation, deleteSimulation, updateSimulation } from "../api";
+import { getSimulations, createSimulation, deleteSimulation, updateSimulation, getSimulationTypes } from "../api";
 import type { Simulation } from "../types";
 
 const BLANK = {
@@ -33,6 +33,13 @@ export default function SimulationsPage() {
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ totalRounds: 1, currRounds: 1, mode: "competitive" as SimulationMode });
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
 
   const load = async () => {
     try {
@@ -141,7 +148,13 @@ export default function SimulationsPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Name" value={form.simulationName} onChange={e => setForm(f => ({ ...f, simulationName: e.target.value }))} />
           <Select label="Status" options={STATUS_OPTIONS} value={form.status} onValueChange={v => v && setForm(f => ({ ...f, status: v }))} />
-          <TextField label="Simulation Type ID" value={form.simulationTypeId} onChange={e => setForm(f => ({ ...f, simulationTypeId: e.target.value }))} />
+          <Select
+            label="Simulation Type"
+            placeholder="-- select --"
+            value={form.simulationTypeId || null}
+            onValueChange={(v) => setForm(f => ({ ...f, simulationTypeId: v ?? "" }))}
+            options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+          />
           <TextField label="Total Rounds" type="number" min={1} value={form.totalRounds} onChange={e => setForm(f => ({ ...f, totalRounds: Number(e.target.value) }))} />
           <DatePicker label="Start Date" value={form.startDate || null} onValueChange={v => setForm(f => ({ ...f, startDate: v ?? "" }))} />
           <DatePicker label="End Date" value={form.endDate || null} onValueChange={v => setForm(f => ({ ...f, endDate: v ?? "" }))} />

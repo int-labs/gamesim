@@ -1075,7 +1075,13 @@ export default function BaseDataPage() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <TextField label="Filter Simulation Type ID" value={filterSimType} onChange={e => setFilterSimType(e.target.value)} />
+        <Select
+          label="Filter by Simulation Type"
+          placeholder="-- all --"
+          value={filterSimType || null}
+          onValueChange={(v) => setFilterSimType(v ?? "")}
+          options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+        />
         <Button variant="outline" onClick={load}>Refresh</Button>
       </div>
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card, DataTable, Input, PageHeader, Select, Text, type DataTableColumn } from "@stratagem/design-system";
 import {
   createDebriefChart, deleteDebriefChart,
-  getDebriefCharts, getDebriefChartStyles, getDebriefDimensions, getSimulationTypes,
+  getDebriefCharts, getDebriefChartStyles, getDebriefDimensions, getSimulations, getSimulationTypes,
   previewDebriefChart, updateDebriefChart, type PreviewInstance,
 } from "../api";
 import type { DebriefChartConfig, DebriefChartStyle, DebriefDimensions } from "../types";
@@ -14,8 +14,21 @@ import {
 /** Which charts a simulation type's debrief shows, and where. An operator surface: shapes are picked from the gallery, never authored here. */
 
 /** Render the draft binding against a real round. The SVG arrives already drawn by the server; the console never receives a spec. */
-function Preview({ draft }: { draft: ChartDraft }) {
+function Preview({ draft, simulationTypeId }: { draft: ChartDraft; simulationTypeId: string }) {
   const [simulationId, setSimulationId] = useState("");
+  const [simulations, setSimulations] = useState<any[]>([]);
+
+  // This page's own type; a simulation of another type would preview against the wrong notebooks.
+  useEffect(() => {
+    setSimulationId("");
+    if (!simulationTypeId) { setSimulations([]); return; }
+    getSimulations()
+      .then((res) => {
+        const all = res.data?.data ?? res.data ?? [];
+        setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === simulationTypeId));
+      })
+      .catch((e: any) => setErr(e.message));
+  }, [simulationTypeId]);
   const [roundNumber, setRoundNumber] = useState("");
   const [instances, setInstances] = useState<PreviewInstance[]>([]);
   const [err, setErr] = useState("");
@@ -55,8 +68,14 @@ function Preview({ draft }: { draft: ChartDraft }) {
     <Card variant="panel">
       <div className="flex flex-wrap items-center gap-2">
         <Text as="strong" variant="label">Preview</Text>
-        <Input size="sm" className="w-60" aria-label="simulationId" placeholder="simulationId" value={simulationId}
-               onChange={(e) => setSimulationId(e.target.value)} />
+        <Select
+          size="sm"
+          aria-label="Simulation"
+          placeholder="-- simulation --"
+          value={simulationId || null}
+          onValueChange={(v) => setSimulationId(v ?? "")}
+          options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+        />
         <Input size="sm" className="w-32" aria-label="round (0-based)" placeholder="round (0-based)" value={roundNumber}
                onChange={(e) => setRoundNumber(e.target.value)} />
         <Button variant="outline" size="sm" onClick={render} disabled={!canRender || busy}>
@@ -248,7 +267,7 @@ export default function DebriefChartsPage() {
               {editing && <Button variant="outline" size="sm" onClick={reset}>Cancel</Button>}
             </div>
 
-            <Preview draft={form} />
+            <Preview draft={form} simulationTypeId={selectedSimType} />
           </>
         )}
       </Card>

@@ -5,6 +5,7 @@ import {
   putLeaderboardConfig,
   patchLeaderboardConfig,
   getLeaderboardSources,
+  getSimulationTypes,
 } from "../api";
 
 /**
@@ -37,6 +38,7 @@ const BLANK: Metric = {
 
 export default function LeaderboardConfigPage() {
   const [simTypeId, setSimTypeId] = useState("");
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [serverSources, setServerSources] = useState<string[]>([]);
   const [error, setError] = useState("");
@@ -49,6 +51,9 @@ export default function LeaderboardConfigPage() {
     getLeaderboardSources()
       .then((r) => setServerSources(r.data?.serverSources ?? r.data?.sources ?? []))
       .catch((e) => setError(e.response?.data?.message ?? e.message));
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
   }, []);
 
   /**
@@ -234,7 +239,13 @@ export default function LeaderboardConfigPage() {
       {note && <Alert tone="info">{note}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <TextField label="Simulation Type ID" value={simTypeId} onChange={(e) => setSimTypeId(e.target.value)} />
+        <Select
+          label="Simulation Type"
+          placeholder="-- select --"
+          value={simTypeId || null}
+          onValueChange={(v) => setSimTypeId(v ?? "")}
+          options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+        />
         <Button variant="outline" onClick={load} disabled={!simTypeId}>Load</Button>
       </div>
 

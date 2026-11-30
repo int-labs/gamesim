@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, DataTable, Heading, PageHeader, PasswordField, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getUsers, createUser, deleteUser, regeneratePasskey } from "../api";
+import { getUsers, createUser, deleteUser, regeneratePasskey, getSimulations, getSimulationTypes } from "../api";
 import type { User } from "../types";
 
 const BLANK = { email: "", password: "", role: "team", teamId: "", simulationId: "", passkey: "" };
@@ -10,6 +10,26 @@ export default function UsersPage() {
   const [form, setForm] = useState({ ...BLANK });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+  const [selectedSimType, setSelectedSimType] = useState("");
+  const [simulations, setSimulations] = useState<any[]>([]);
+
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
+
+  // Narrowed in the browser: `GET /simulations` takes no simulationTypeId filter.
+  useEffect(() => {
+    if (!selectedSimType) { setSimulations([]); return; }
+    getSimulations()
+      .then((res) => {
+        const all = res.data?.data ?? res.data ?? [];
+        setSimulations((all as any[]).filter((s) => String(s.simulationTypeId) === selectedSimType));
+      })
+      .catch((e: any) => setError(e.message));
+  }, [selectedSimType]);
 
   const load = async () => {
     try {
@@ -73,7 +93,22 @@ export default function UsersPage() {
           <PasswordField label="Password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
           <Select label="Role" options={ROLE_OPTIONS} value={form.role} onValueChange={v => v && setForm(f => ({ ...f, role: v }))} />
           <TextField label="Team ID" value={form.teamId} onChange={e => setForm(f => ({ ...f, teamId: e.target.value }))} />
-          <TextField label="Simulation ID" value={form.simulationId} onChange={e => setForm(f => ({ ...f, simulationId: e.target.value }))} />
+          <Select
+            label="Simulation Type"
+            placeholder="-- none --"
+            value={selectedSimType || null}
+            // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
+            onValueChange={(v) => { setSelectedSimType(v ?? ""); setForm(f => ({ ...f, simulationId: "" })); }}
+            options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+          />
+          <Select
+            label="Simulation (optional)"
+            placeholder="-- none --"
+            value={form.simulationId || null}
+            onValueChange={(v) => setForm(f => ({ ...f, simulationId: v ?? "" }))}
+            disabled={!selectedSimType}
+            options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+          />
           <TextField label="Passkey" value={form.passkey} onChange={e => setForm(f => ({ ...f, passkey: e.target.value }))} placeholder="leave blank to auto-generate" />
         </div>
         <Button className="self-start" onClick={handleCreate} disabled={loading}>Create</Button>

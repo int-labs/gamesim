@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Checkbox, DataTable, Heading, Input, PageHeader, TextField, type DataTableColumn } from "@stratagem/design-system";
-import { getProducts, createProduct, deleteProduct } from "../api";
+import { Alert, Button, Card, Checkbox, DataTable, Heading, Input, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
+import { getProducts, createProduct, deleteProduct, getSimulationTypes } from "../api";
 import type { Product } from "../types";
 
 const BLANK = {
@@ -63,6 +63,14 @@ export default function ProductsPage() {
 
   useEffect(() => { load(); }, [filterSimType, filterSegment]);
 
+  const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
+  useEffect(() => {
+    getSimulationTypes()
+      .then((res) => setSimulationTypes(res.data?.data ?? res.data))
+      .catch((e: any) => setError(e.message));
+  }, []);
+  const typeOptions = simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }));
+
   const handleCreate = async () => {
     setLoading(true);
     setError("");
@@ -104,14 +112,14 @@ export default function ProductsPage() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="flex flex-wrap items-end gap-4">
-        <TextField label="Filter Simulation Type ID" value={filterSimType} onChange={e => setFilterSimType(e.target.value)} />
+        <Select label="Filter by Simulation Type" placeholder="-- all --" value={filterSimType || null} onValueChange={(v) => setFilterSimType(v ?? "")} options={typeOptions} />
         <TextField label="Filter Segment ID" value={filterSegment} onChange={e => setFilterSegment(e.target.value)} />
       </div>
 
       <Card>
         <Heading level={3}>Create</Heading>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Simulation Type ID" value={form.simulationTypeId} onChange={e => setForm(f => ({ ...f, simulationTypeId: e.target.value }))} />
+          <Select label="Simulation Type" placeholder="-- select --" value={form.simulationTypeId || null} onValueChange={(v) => setForm(f => ({ ...f, simulationTypeId: v ?? "" }))} options={typeOptions} />
           <TextField label="Segment ID" value={form.segmentId} onChange={e => setForm(f => ({ ...f, segmentId: e.target.value }))} />
           <TextField label="Product Name" value={form.productName} onChange={e => setForm(f => ({ ...f, productName: e.target.value }))} />
           <TextField label="Product Type" value={form.productType} onChange={e => setForm(f => ({ ...f, productType: e.target.value }))} />
