@@ -130,8 +130,8 @@ export default function ProductsPage() {
 
       <div className="flex flex-wrap items-end gap-4">
         {/* Changing the type clears the segment: one from the previous type stays selectable otherwise */}
-        <Select label="Filter by Simulation Type" placeholder="-- all --" value={filterSimType || null} onValueChange={(v) => { setFilterSimType(v ?? ""); setFilterSegment(""); }} options={typeOptions} />
-        <Select label="Filter by Segment" placeholder="-- all --" value={filterSegment || null} onValueChange={(v) => setFilterSegment(v ?? "")} disabled={!filterSimType} options={segmentOptions(filterSegments)} />
+        <Select label="Filter by Simulation Type" placeholder="-- none --" value={filterSimType || null} onValueChange={(v) => { setFilterSimType(v ?? ""); setFilterSegment(""); }} options={typeOptions} />
+        <Select label="Filter by Segment" placeholder="-- none --" value={filterSegment || null} onValueChange={(v) => setFilterSegment(v ?? "")} disabled={!filterSimType} options={segmentOptions(filterSegments)} />
       </div>
 
       <Card>

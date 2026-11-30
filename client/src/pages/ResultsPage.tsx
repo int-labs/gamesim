@@ -102,7 +102,7 @@ export default function ResultsPage() {
         />
         <Select
           label="Simulation"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSim || null}
           onValueChange={(v) => setFilterSim(v ?? "")}
           disabled={!selectedSimType}
@@ -111,7 +111,7 @@ export default function ResultsPage() {
         <TextField label="Filter Round#" type="number" value={filterRound} onChange={e => setFilterRound(e.target.value)} />
         <Select
           label="Product"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterProduct || null}
           onValueChange={(v) => setFilterProduct(v ?? "")}
           disabled={!selectedSimType}
@@ -119,7 +119,7 @@ export default function ResultsPage() {
         />
         <Select
           label="Segment"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSegment || null}
           onValueChange={(v) => setFilterSegment(v ?? "")}
           disabled={!selectedSimType}

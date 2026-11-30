@@ -137,7 +137,7 @@ export default function SegmentsPage() {
       <PageHeader title="Segments" />
       {error && <Alert tone="danger">{error}</Alert>}
 
-      <Select label="Filter by Simulation Type" placeholder="-- all --" value={filterSimType || null} onValueChange={(v) => setFilterSimType(v ?? "")} options={typeOptions} />
+      <Select label="Filter by Simulation Type" placeholder="-- none --" value={filterSimType || null} onValueChange={(v) => setFilterSimType(v ?? "")} options={typeOptions} />
 
       <Card>
         <Heading level={3}>Create</Heading>
