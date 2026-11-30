@@ -1077,7 +1077,7 @@ export default function BaseDataPage() {
       <div className="flex flex-wrap items-end gap-4">
         <Select
           label="Filter by Simulation Type"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSimType || null}
           onValueChange={(v) => setFilterSimType(v ?? "")}
           options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}

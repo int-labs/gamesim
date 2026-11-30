@@ -103,7 +103,7 @@ export default function ResultsPage({ cohortScoped = false }: { cohortScoped?: b
         />
         <Select
           label="Simulation"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSim || null}
           onValueChange={(v) => setFilterSim(v ?? "")}
           disabled={!selectedSimType}
@@ -112,7 +112,7 @@ export default function ResultsPage({ cohortScoped = false }: { cohortScoped?: b
         <TextField label="Filter Round#" type="number" value={filterRound} onChange={e => setFilterRound(e.target.value)} />
         <Select
           label="Product"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterProduct || null}
           onValueChange={(v) => setFilterProduct(v ?? "")}
           disabled={!selectedSimType}
@@ -120,7 +120,7 @@ export default function ResultsPage({ cohortScoped = false }: { cohortScoped?: b
         />
         <Select
           label="Segment"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSegment || null}
           onValueChange={(v) => setFilterSegment(v ?? "")}
           disabled={!selectedSimType}

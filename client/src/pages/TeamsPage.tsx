@@ -85,7 +85,7 @@ export default function TeamsPage({ readOnly = false, cohortScoped = false }: { 
         />
         <Select
           label="Simulation"
-          placeholder="-- all --"
+          placeholder="-- none --"
           value={filterSim || null}
           onValueChange={(v) => setFilterSim(v ?? "")}
           disabled={!selectedSimType}
