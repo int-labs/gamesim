@@ -3,7 +3,7 @@ import {
     Alert, Button, Card, Checkbox, DataTable, Heading, PageHeader, Select, Slider, Text, TextField,
     type DataTableColumn,
 } from "@stratagem/design-system";
-import { loginWithPasskey, getRounds, getSimulationById, getProducts, setAuthToken, getProductFields, recalcProjections, getGlobalInputs, createDecision, getSegments } from "../api";
+import { loginWithPasskey, getPreviewRounds, getPreviewSimulationById, getPreviewProducts, setPreviewAuthToken, getPreviewProductFields, recalcPreviewProjections, getPreviewGlobalInputs, createPreviewDecision, getPreviewSegments } from "../api";
 
 // ...inside handleLogin, after resolving the active round:
 
@@ -49,6 +49,8 @@ export default function TeamDecisionPage() {
     const [previewLoading, setPreviewLoading] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    useEffect(() => () => setPreviewAuthToken(null), []);
+
     useEffect(() => {
         if (!selectedProductId) {
             setProductFields([]);
@@ -56,7 +58,7 @@ export default function TeamDecisionPage() {
             setPreview(null);
             return;
         }
-        getProductFields(selectedProductId)
+        getPreviewProductFields(selectedProductId)
             .then(res => {
                 const fc = res.data?.data ?? res.data;
                 setProductFields(fc);
@@ -74,7 +76,7 @@ export default function TeamDecisionPage() {
             setSelectedProductId("");
             return;
         }
-        getProducts(simulationTypeId, selectedSegmentId)
+        getPreviewProducts(simulationTypeId, selectedSegmentId)
             .then(res => setProducts(res.data?.data ?? res.data))
             .catch((e: any) => setError(e.message));
     }, [selectedSegmentId]);
@@ -132,7 +134,7 @@ export default function TeamDecisionPage() {
             setPreviewLoading(true);
             setPreviewError("");
             try {
-                const res = await recalcProjections({
+            const res = await recalcPreviewProjections({
                     simulationId:     simulationId!,
                     simulationTypeId: simulationTypeId!,
                     teamId:           teamId!,
@@ -167,7 +169,7 @@ export default function TeamDecisionPage() {
             setPreviewLoading(true);
             setPreviewError("");
             try {
-                const res = await recalcProjections({
+                const res = await recalcPreviewProjections({
                     simulationId:     simulationId!,
                     simulationTypeId: simulationTypeId!,
                     teamId:           teamId!,
@@ -206,12 +208,12 @@ export default function TeamDecisionPage() {
             const res = await loginWithPasskey(passkey);
             const { token, teamId: tId, simulationId: simId } = res.data;
 
-            setAuthToken(token);
+            setPreviewAuthToken(token);
 
             setTeamId(tId);
             setSimulationId(simId);
 
-            const roundsRes = await getRounds(simId);
+            const roundsRes = await getPreviewRounds(simId);
             const rounds = roundsRes.data?.data ?? roundsRes.data;
             const active = rounds.find((r: any) => r.status.toString().toLowerCase() === "active");
 
@@ -223,20 +225,21 @@ export default function TeamDecisionPage() {
             setActiveRound(active);
             setRoundStatus("active");
 
-            const simRes = await getSimulationById(simId);
+            const simRes = await getPreviewSimulationById(simId);
             const sim    = simRes.data?.data ?? simRes.data;
             setSimulationTypeId(sim.simulationTypeId);
 
-            const segmentsRes = await getSegments(sim.simulationTypeId);
+            const segmentsRes = await getPreviewSegments(sim.simulationTypeId);
             setSegments(segmentsRes.data?.data ?? segmentsRes.data);
             // products no longer fetched here — deferred until segment is selected
 
-            const globalInputsRes = await getGlobalInputs(sim.simulationTypeId);
+            const globalInputsRes = await getPreviewGlobalInputs(sim.simulationTypeId);
             setGlobalInputs(globalInputsRes.data?.data ?? globalInputsRes.data);
 
-            const productsRes = await getProducts(sim.simulationTypeId);
+            const productsRes = await getPreviewProducts(sim.simulationTypeId);
             setProducts(productsRes.data?.data ?? productsRes.data);
         } catch (e: any) {
+            setPreviewAuthToken(null);
             setError(e.response?.data?.message ?? e.message);
         } finally {
             setLoading(false);
@@ -264,7 +267,7 @@ export default function TeamDecisionPage() {
         setSubmitting(true);
         setSubmitError("");
         try {
-            await createDecision({
+            await createPreviewDecision({
             simulationId:     simulationId!,
             teamId:           teamId!,
             roundNumber:      activeRound.roundNumber,

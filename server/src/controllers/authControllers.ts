@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/users";
 import RefreshToken from "../models/refreshToken";
 import { Types } from "mongoose";
+import { ROLES } from "../constants/roles";
 
 const ACCESS_TOKEN_EXPIRY  = "15m";
 const REFRESH_TOKEN_EXPIRY = "7d";
@@ -30,13 +31,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
       res.status(400).json({ message: "Email and password are required." });
       return;
     }
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
+    if (!user || user.role === ROLES.TEAM) {
       res.status(401).json({ message: "Invalid credentials." });
       return;
     }
@@ -83,13 +84,13 @@ export const passkeyLogin = async (req: Request, res: Response): Promise<void> =
   try {
     const { passkey } = req.body;
 
-    if (!passkey) {
+    if (typeof passkey !== "string" || !passkey) {
       res.status(400).json({ message: "Passkey is required." });
       return;
     }
 
-    const user = await User.findOne({ passkey });
-    if (!user) {
+    const user = await User.findOne({ passkey, role: ROLES.TEAM });
+    if (!user?.teamId) {
       res.status(401).json({ message: "Invalid passkey." });
       return;
     }

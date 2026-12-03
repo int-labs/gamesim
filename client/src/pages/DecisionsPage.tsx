@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Alert, Button, Card, DataTable, PageHeader, Select, TextField, type DataTableColumn } from "@stratagem/design-system";
 import { getDecisions, deleteDecision, getSimulations, getSimulationTypes } from "../api";
 
-export default function DecisionsPage() {
+export default function DecisionsPage({ readOnly = false }: { readOnly?: boolean }) {
   const [filterSim, setFilterSim]     = useState("");
   const [filterTeam, setFilterTeam]   = useState("");
   const [filterRound, setFilterRound] = useState("");
@@ -90,7 +90,7 @@ export default function DecisionsPage() {
           columns={COLUMNS}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
+          rowActions={readOnly ? undefined : r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
         />
       </Card>
     </>

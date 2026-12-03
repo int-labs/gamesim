@@ -22,12 +22,12 @@ const router = Router();
 // from src/lib/auth.ts; teams sign in by passkey and get their own token.
 router.use(authenticate);
 
-router.post("/", authenticate, authorize([ROLES.ADMIN]), createTeam);
+router.post("/", authorize([ROLES.ADMIN]), createTeam);
 router.get("/", getAllTeams);
 // router.get("/", getTeams);
 router.get("/:id", getTeamById);
-router.patch("/:id", authenticate, authorize([ROLES.ADMIN]), updateTeam);
-router.delete("/:id", authenticate, authorize([ROLES.ADMIN]), deleteTeam);
+router.patch("/:id", authorize([ROLES.ADMIN]), updateTeam);
+router.delete("/:id", authorize([ROLES.ADMIN]), deleteTeam);
 
 // Roster + avatars. Deliberately NOT gated by authorize([ADMIN]): a team may
 // edit its own roster, so the ownership check lives in the controller

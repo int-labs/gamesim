@@ -4,6 +4,7 @@ import Product from "../models/products";
 import Projection from "../models/projections";
 import Decision from "../models/decisions";
 import { ROLES } from "../constants/roles";
+import type { AuthenticatedRequest } from "../middleware/authentication";
 import BaseData from "../models/baseData";
 import Round from "../models/rounds";
 import { calcFinancials, readCostTreatment, teamGlobalInputCosts, toProjectionMetrics, ProductField, BaseVariables, DecisionGlobalInputEntry } from "../sim/calcFinancials";
@@ -53,7 +54,8 @@ export const getProjectionsByTeam = async (req: Request, res: Response): Promise
 export const getProjectionById = async (req: Request, res: Response): Promise<void> => {
   try {
     const projection = await Projection.findById(req.params.id);
-    if (!projection) {
+    const caller = (req as AuthenticatedRequest).user;
+    if (!projection || (caller?.role === ROLES.TEAM && String(projection.teamId) !== caller.teamId)) {
       res.status(404).json({ message: "Projection not found." });
       return;
     }

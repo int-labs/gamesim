@@ -1,5 +1,7 @@
 ﻿import { Request, Response } from "express";
 import Product from "../models/products";
+import { ROLES } from "../constants/roles";
+import type { AuthenticatedRequest } from "../middleware/authentication";
 
 // GET /products?simulationTypeId=&segmentId=
 export const getProductsBySimulationType = async (req: Request, res: Response): Promise<void> => {
@@ -52,9 +54,22 @@ export const createProduct = async (req: Request, res: Response): Promise<void> 
 // PATCH /products/:id
 export const updateProduct = async (req: Request, res: Response): Promise<void> => {
   try {
+    let updates = req.body;
+    if ((req as AuthenticatedRequest).user?.role === ROLES.OPERATOR) {
+      // Operators can rename products. Their definitions remain admin-only.
+      if (!updates || Object.keys(updates).some((key) => key !== "productName")) {
+        res.status(403).json({ message: "Operators can only change the product name." });
+        return;
+      }
+      if (typeof updates.productName !== "string" || !updates.productName.trim()) {
+        res.status(400).json({ message: "A product name is required." });
+        return;
+      }
+      updates = { productName: updates.productName.trim() };
+    }
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     );
     if (!product) {

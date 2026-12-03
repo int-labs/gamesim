@@ -5,7 +5,7 @@ import type { Team } from "../types";
 
 const BLANK = { teamName: "", teamLeader: "", score: 0, marketShare: 0 };
 
-export default function TeamsPage() {
+export default function TeamsPage({ readOnly = false }: { readOnly?: boolean }) {
   const [rows, setRows] = useState<Team[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [filterSim, setFilterSim] = useState("");
@@ -92,17 +92,19 @@ export default function TeamsPage() {
         />
       </div>
 
-      <Card>
-        <Heading level={3}>Create</Heading>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Team Name" value={form.teamName} onChange={e => setForm(f => ({ ...f, teamName: e.target.value }))} />
-          <TextField label="Team Leader" value={form.teamLeader} onChange={e => setForm(f => ({ ...f, teamLeader: e.target.value }))} />
-          <TextField label="Score" type="number" value={form.score} onChange={e => setForm(f => ({ ...f, score: Number(e.target.value) }))} />
-          <TextField label="Market Share" type="number" value={form.marketShare} onChange={e => setForm(f => ({ ...f, marketShare: Number(e.target.value) }))} />
-        </div>
-        {/* A new team joins the simulation chosen above */}
-        <Button className="self-start" onClick={handleCreate} disabled={loading || !filterSim}>Create</Button>
-      </Card>
+      {!readOnly && (
+        <Card>
+          <Heading level={3}>Create</Heading>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Team Name" value={form.teamName} onChange={e => setForm(f => ({ ...f, teamName: e.target.value }))} />
+            <TextField label="Team Leader" value={form.teamLeader} onChange={e => setForm(f => ({ ...f, teamLeader: e.target.value }))} />
+            <TextField label="Score" type="number" value={form.score} onChange={e => setForm(f => ({ ...f, score: Number(e.target.value) }))} />
+            <TextField label="Market Share" type="number" value={form.marketShare} onChange={e => setForm(f => ({ ...f, marketShare: Number(e.target.value) }))} />
+          </div>
+          {/* A new team joins the simulation chosen above */}
+          <Button className="self-start" onClick={handleCreate} disabled={loading || !filterSim}>Create</Button>
+        </Card>
+      )}
 
       <Card>
         <Heading level={3}>All Teams</Heading>
@@ -111,7 +113,7 @@ export default function TeamsPage() {
           columns={COLUMNS}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
+          rowActions={readOnly ? undefined : r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
         />
       </Card>
     </>

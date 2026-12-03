@@ -5,7 +5,7 @@ import type { Round } from "../types";
 
 const BLANK = { roundNumber: 0, status: "Pending", durationMinutes: "" };
 
-export default function RoundsPage() {
+export default function RoundsPage({ operatorMode = false }: { operatorMode?: boolean }) {
   const [rows, setRows] = useState<Round[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
@@ -210,10 +210,10 @@ export default function RoundsPage() {
               {r.status === "Completed" && (
                 <Button variant="text" onClick={() => handlePatch(r._id, "Active")}>← Active</Button>
               )}
-              {(r.status === "Active" || r.status === "Completed") && (
+              {!operatorMode && (r.status === "Active" || r.status === "Completed") && (
                 <Button variant="text" tone="danger" onClick={() => handleReset(r)}>↺ Reset</Button>
               )}
-              <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>
+              {!operatorMode && <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
             </div>
           )}
         />

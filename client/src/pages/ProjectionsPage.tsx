@@ -3,7 +3,7 @@ import { Alert, Button, Card, DataTable, Heading, PageHeader, Select, TextField,
 import { getProjections, deleteProjection, getSimulations, getSimulationTypes } from "../api";
 import type { Projection } from "../types";
 
-export default function ProjectionsPage() {
+export default function ProjectionsPage({ readOnly = false }: { readOnly?: boolean }) {
   const [rows, setRows] = useState<Projection[]>([]);
   const [filterSim, setFilterSim] = useState("");
   const [filterTeam, setFilterTeam] = useState("");
@@ -89,7 +89,7 @@ export default function ProjectionsPage() {
           columns={COLUMNS}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
+          rowActions={readOnly ? undefined : r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
         />
       </Card>
     </>

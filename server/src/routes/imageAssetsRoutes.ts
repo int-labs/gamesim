@@ -9,8 +9,12 @@ import {
   deleteImageAsset,
 } from "../controllers/imageAssetsControllers";
 import { upload } from "../constants/multer";
+import { ROLES } from "../constants/roles";
+import { authenticate } from "../middleware/authentication";
+import { authorize } from "../middleware/authorization";
 
 const router = Router();
+const manageAssets = [authenticate, authorize([ROLES.ADMIN])];
 
 /**
  * Multer rejects (wrong type, file too large) are thrown from middleware, and
@@ -39,12 +43,12 @@ const handleUploadErrors = (
   next(err);
 };
 
-router.post("/", upload.single("image"), handleUploadErrors, uploadImageAsset);
+router.post("/", ...manageAssets, upload.single("image"), handleUploadErrors, uploadImageAsset);
 router.get("/", getImageAssets);
 // Must precede "/:image_id", which would otherwise swallow them.
-router.get("/storage", getStorageStatus);
-router.get("/buckets", getStorageBuckets);
+router.get("/storage", ...manageAssets, getStorageStatus);
+router.get("/buckets", ...manageAssets, getStorageBuckets);
 router.get("/:image_id", getImageAssetById);
-router.delete("/:image_id", deleteImageAsset);
+router.delete("/:image_id", ...manageAssets, deleteImageAsset);
 
 export default router;

@@ -26,7 +26,7 @@ const MODE_OPTIONS: { value: SimulationMode; label: string }[] = [
   { value: "single_player", label: "Single player — projections are the result" },
 ];
 
-export default function SimulationsPage() {
+export default function SimulationsPage({ operatorMode = false }: { operatorMode?: boolean }) {
   const [rows, setRows] = useState<Simulation[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [error, setError] = useState("");
@@ -183,7 +183,7 @@ export default function SimulationsPage() {
           ) : (
             <>
               <Button variant="text" onClick={() => handleEditStart(r)}>Edit</Button>
-              <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>
+              {!operatorMode && <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
             </>
           )}
         />

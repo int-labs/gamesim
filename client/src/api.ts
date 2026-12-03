@@ -3,25 +3,33 @@ import type {
   ChartScope, DebriefChartConfig, DebriefChartStyle, DebriefDimensions, RoundDebrief, RoundNote, ValueFormat,
 } from "./types";
 
+export const useStratagemSession = window.location.pathname.startsWith("/journal/admin/");
+const baseURL = useStratagemSession
+  ? "/journal/api"
+  : (import.meta as any).env?.VITE_GAMESIM_API_URL ?? "http://localhost:5000/api";
+
+// Staff requests, public login requests, and the team preview each keep their
+// own headers. The preview passkey must never replace the staff bearer token.
 const api = axios.create({
-  baseURL: (import.meta as any).env?.VITE_GAMESIM_API_URL ?? "http://localhost:5000/api",
+  baseURL,
   withCredentials: true,
 });
+const publicApi = axios.create({ baseURL, withCredentials: true });
+const previewApi = axios.create({ baseURL, withCredentials: true });
 
-export const setAuthToken = (token: string) => {
-  api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+export const setAuthToken = (token: string | null) => {
+  if (token) api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+  else delete api.defaults.headers.common["Authorization"];
 };
 
-// TEMPORARY: dev-only admin token, emulates ROLES.ADMIN for testing.
-// authentication.ts does no DB lookup, so this works even with zero
-// users in the database. Remove once real login is wired in, see
-// the matching TODO(auth) comments on the locked-down routers.
-// Reissued 2026-10-27, expires 2027-10-27. `authenticate` 403s on ANY verify
-// failure, expiry included, so a blanket 403 across every route means this is
-// stale, not a permissions problem. Resign with the server's JWT_SECRET.
-const DEV_ADMIN_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTMwNzE4MDQsImV4cCI6MTgyNDYwNzgwNH0.7mSs0dyq5rZwheofF1tjTuUB718sLDcdkv1LGEF2MV4";
+export const setPreviewAuthToken = (token: string | null) => {
+  if (token) previewApi.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+  else delete previewApi.defaults.headers.common["Authorization"];
+};
 
-api.defaults.headers.common["Authorization"] = `Bearer ${DEV_ADMIN_TOKEN}`;
+export const loginWithStaffCredentials = (email: string, password: string) =>
+  publicApi.post("/users/login", { email, password });
+export const getCurrentUser = () => api.get("/users/me");
 
 // ── Image Assets ──────────────────────────────────────────────
 export const getImageAssets = () => api.get("/image-assets");
@@ -50,6 +58,7 @@ export const getStorageBuckets = () =>
 // ── Simulations ───────────────────────────────────────────────
 export const getSimulations = () => api.get("/simulations");
 export const getSimulationById = (id: string) => api.get(`/simulations/${id}`);
+export const getPreviewSimulationById = (id: string) => previewApi.get(`/simulations/${id}`);
 export const createSimulation = (data: object) => api.post("/simulations", data);
 export const deleteSimulation = (id: string) => api.delete(`/simulations/${id}`);
 export const updateSimulation = (id: string, data: object) => api.patch(`/simulations/${id}`, data);
@@ -63,6 +72,8 @@ export const deleteSimulationType = (id: string) => api.delete(`/simulation-type
 // ── Rounds ────────────────────────────────────────────────────
 export const getRounds = (simulationId?: string) =>
   api.get("/rounds", { params: simulationId ? { simulationId } : {} });
+export const getPreviewRounds = (simulationId?: string) =>
+  previewApi.get("/rounds", { params: simulationId ? { simulationId } : {} });
 export const getRoundById = (id: string) => api.get(`/rounds/${id}`);
 export const createRound = (data: object) => api.post("/rounds", data);
 export const patchRound = (id: string, data: object) => api.patch(`/rounds/${id}/status`, data);
@@ -97,12 +108,14 @@ export const getUsers = () => api.get("/users");
 export const getUserById = (id: string) => api.get(`/users/${id}`);
 export const createUser = (data: object) => api.post("/users", data);
 export const deleteUser = (id: string) => api.delete(`/users/${id}`);
-export const regeneratePasskey = (id: string) => api.post(`/users/${id}/regenerate-passkey`);
-export const loginWithPasskey = (passkey: string) => api.post("/users/login-passkey", { passkey });
+export const regeneratePasskey = (id: string) => api.patch(`/users/${id}/regenerate-passkey`);
+export const loginWithPasskey = (passkey: string) => publicApi.post("/users/login-passkey", { passkey });
 
 // ── Segments ──────────────────────────────────────────────────
 export const getSegments = (simulationTypeId?: string) =>
   api.get("/segments", { params: simulationTypeId ? { simulationTypeId } : {} });
+export const getPreviewSegments = (simulationTypeId?: string) =>
+  previewApi.get("/segments", { params: simulationTypeId ? { simulationTypeId } : {} });
 export const getSegmentById = (id: string) => api.get(`/segments/${id}`);
 export const createSegment = (data: object) => api.post("/segments", data);
 export const deleteSegment = (id: string) => api.delete(`/segments/${id}`);
@@ -113,6 +126,8 @@ export const updateSegment = (id: string, data: object) => api.patch(`/segments/
 // ── Products ──────────────────────────────────────────────────
 export const getProducts = (simulationTypeId?: string, segmentId?: string) =>
   api.get("/products", { params: { ...(simulationTypeId ? { simulationTypeId } : {}), ...(segmentId ? { segmentId } : {}) } });
+export const getPreviewProducts = (simulationTypeId?: string, segmentId?: string) =>
+  previewApi.get("/products", { params: { ...(simulationTypeId ? { simulationTypeId } : {}), ...(segmentId ? { segmentId } : {}) } });
 export const getProductById = (id: string) => api.get(`/products/${id}`);
 export const createProduct = (data: object) => api.post("/products", data);
 export const deleteProduct = (id: string) => api.delete(`/products/${id}`);
@@ -120,6 +135,7 @@ export const deleteProduct = (id: string) => api.delete(`/products/${id}`);
 // ── Product Fields ──────────────────────────────────────────────────
 export const createProductField = (productId: string, data: object) => api.post(`/products/${productId}/fields`, data);
 export const getProductFields = (productId: string) => api.get(`/products/${productId}/fields`);
+export const getPreviewProductFields = (productId: string) => previewApi.get(`/products/${productId}/fields`);
 export const updateProductField = (productId: string, fieldId: string, data: object) => api.patch(`/products/${productId}/fields/${fieldId}`, data);
 export const deleteProductField = (productId: string, fieldId: string) => api.delete(`/products/${productId}/fields/${fieldId}`);
 
@@ -147,6 +163,7 @@ export const getDecisions = (simulationId?: string, teamId?: string, roundNumber
   });
 export const getDecisionById = (id: string) => api.get(`/decisions/${id}`);
 export const createDecision = (data: object) => api.post("/decisions", data);
+export const createPreviewDecision = (data: object) => previewApi.post("/decisions", data);
 export const deleteDecision = (id: string) => api.delete(`/decisions/${id}`);
 
 // ── Param List ────────────────────────────────────────────────
@@ -189,6 +206,8 @@ export const createBaseData = (data: object) => api.post("/base-data", data);
 // ── Global Inputs ─────────────────────────────────────────────────
 export const getGlobalInputs = (simulationTypeId?: string, category?: string) =>
   api.get("/global-inputs", { params: { ...(simulationTypeId ? { simulationTypeId } : {}), ...(category ? { category } : {}) } });
+export const getPreviewGlobalInputs = (simulationTypeId?: string, category?: string) =>
+  previewApi.get("/global-inputs", { params: { ...(simulationTypeId ? { simulationTypeId } : {}), ...(category ? { category } : {}) } });
 export const getGlobalInputById = (id: string) => api.get(`/global-inputs/${id}`);
 export const createGlobalInput = (data: object) => api.post("/global-inputs", data);
 export const updateGlobalInput = (id: string, data: object) => api.patch(`/global-inputs/${id}`, data);
@@ -276,6 +295,16 @@ export const recalcProjections = (data: {
   fields?:           { fieldId: string; value: any }[];
   globalInputs:      any[];
 }) => api.post("/projections/recalc", data);
+export const recalcPreviewProjections = (data: {
+  simulationId:      string;
+  simulationTypeId:  string;
+  teamId:            string;
+  roundNumber:       number;
+  productId?:        string;
+  focusedProductId?: string;
+  fields?:           { fieldId: string; value: any }[];
+  globalInputs:      any[];
+}) => previewApi.post("/projections/recalc", data);
 // GET /round-debrief: the chart data behind the player's limbo slide.
 export const getRoundDebrief = async (
   simulationId: string,

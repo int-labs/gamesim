@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { AppShell, Sidebar, SidebarHeader, SidebarItem, SidebarNav, SidebarSection, Wordmark } from "@stratagem/design-system";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  Alert, AppShell, Button, Card, PageHeader, PasswordField, Sidebar, SidebarHeader,
+  SidebarItem, SidebarNav, SidebarSection, Text, TextField, Wordmark,
+} from "@stratagem/design-system";
+import { getCurrentUser, loginWithStaffCredentials, setAuthToken, useStratagemSession } from "./api";
 import SimulationsPage from "./pages/SimulationsPage";
 import SimulationTypesPage from "./pages/SimulationTypesPage";
 import RoundsPage from "./pages/RoundsPage";
@@ -76,23 +80,116 @@ const NAV: { label: string; view: View }[] = [
   { label: "Sim Page (Preview)", view: "sim-page" },
 ];
 
+type StaffRole = "admin" | "operator";
+type StaffUser = { email?: string; role: StaffRole; [key: string]: unknown };
+
+const SESSION_KEY = "gamesim.staff.session";
+const OPERATOR_VIEWS = new Set<View>([
+  "simulations", "rounds", "teams", "users", "decisions", "projections", "results",
+  "debrief-charts", "round-debrief",
+]);
+
+const responseBody = (response: any) => response?.data?.data ?? response?.data;
+const responseUser = (response: any) => {
+  const body = responseBody(response);
+  return body?.user ?? body;
+};
+const isStaffUser = (value: any): value is StaffUser =>
+  value && (value.role === "admin" || value.role === "operator");
+
 export default function App() {
   const [view, setView] = useState<View>("simulations");
+  const [user, setUser] = useState<StaffUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  useEffect(() => {
+    const token = useStratagemSession ? null : sessionStorage.getItem(SESSION_KEY);
+    if (!token && !useStratagemSession) {
+      setCheckingSession(false);
+      return;
+    }
+
+    setAuthToken(token);
+    getCurrentUser()
+      .then((response) => {
+        const currentUser = responseUser(response);
+        if (isStaffUser(currentUser)) setUser(currentUser);
+        else {
+          sessionStorage.removeItem(SESSION_KEY);
+          setAuthToken(null);
+          setLoginError("This account does not have access to Gamesim Admin.");
+        }
+      })
+      .catch((error: any) => {
+        sessionStorage.removeItem(SESSION_KEY);
+        setAuthToken(null);
+        setLoginError(error?.response?.data?.message ?? "Your session has expired. Sign in again.");
+      })
+      .finally(() => setCheckingSession(false));
+  }, []);
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoggingIn(true);
+    setLoginError("");
+    try {
+      const response = await loginWithStaffCredentials(email.trim(), password);
+      const body = responseBody(response);
+      const token = body?.token ?? response?.data?.token;
+      if (!token || typeof token !== "string") throw new Error("The server did not return a staff session.");
+
+      setAuthToken(token);
+      const currentUser = responseUser(await getCurrentUser());
+      if (!isStaffUser(currentUser)) {
+        setAuthToken(null);
+        setLoginError("This console is available to admin and operator accounts.");
+        return;
+      }
+
+      sessionStorage.setItem(SESSION_KEY, token);
+      setUser(currentUser);
+      setPassword("");
+      setView("simulations");
+    } catch (error: any) {
+      setAuthToken(null);
+      sessionStorage.removeItem(SESSION_KEY);
+      setLoginError(error?.response?.data?.message ?? error?.message ?? "Sign in failed.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const signOut = () => {
+    setAuthToken(null);
+    sessionStorage.removeItem(SESSION_KEY);
+    setUser(null);
+    setView("simulations");
+    setEmail("");
+    setPassword("");
+    setLoginError("");
+  };
+
+  const operatorMode = user?.role === "operator";
+  const visibleNav = operatorMode ? NAV.filter(({ view: navView }) => OPERATOR_VIEWS.has(navView)) : NAV;
 
   const renderView = () => {
     switch (view) {
-      case "simulations": return <SimulationsPage />;
+      case "simulations": return <SimulationsPage operatorMode={operatorMode} />;
       case "simulation-types": return <SimulationTypesPage />;
-      case "rounds": return <RoundsPage />;
-      case "teams": return <TeamsPage />;
-      case "users": return <UsersPage />;
+      case "rounds": return <RoundsPage operatorMode={operatorMode} />;
+      case "teams": return <TeamsPage readOnly={operatorMode} />;
+      case "users": return <UsersPage readOnly={operatorMode} />;
       case "segments": return <SegmentsPage />;
       case "products": return <ProductsPage />;
       case "drivers": return <DriversPage />;
       case "initiatives": return <InitiativesPage />;
-      case "decisions": return <DecisionsPage />;
+      case "decisions": return <DecisionsPage readOnly={operatorMode} />;
       case "param-list": return <ParamListPage />;
-      case "projections": return <ProjectionsPage />;
+      case "projections": return <ProjectionsPage readOnly={operatorMode} />;
       case "results": return <ResultsPage />;
       case "chart-gallery": return <ChartGalleryPage />;
       case "debrief-charts": return <DebriefChartsPage />;
@@ -107,6 +204,40 @@ export default function App() {
     }
   };
 
+  if (checkingSession) {
+    return <main className="min-h-screen bg-surface-page p-6"><Text>Checking staff session…</Text></main>;
+  }
+
+  if (!user && useStratagemSession) {
+    return (
+      <main className="min-h-screen bg-surface-page p-6">
+        <PageHeader title="Gamesim Admin" />
+        {loginError && <Alert tone="danger">{loginError}</Alert>}
+        <a href="/" target="_top">Open Stratagem Console</a>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="min-h-screen bg-surface-page p-6">
+        <div className="mx-auto flex max-w-lg flex-col gap-4 pt-12">
+          <PageHeader title="Gamesim Admin" description="Sign in with your staff account to continue." />
+          {loginError && <Alert tone="danger">{loginError}</Alert>}
+          <Card>
+            <form className="flex flex-col gap-4" onSubmit={handleLogin}>
+              <TextField label="Email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+              <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <Button className="self-start" type="submit" disabled={loggingIn || !email.trim() || !password}>
+                {loggingIn ? "Signing in…" : "Sign in"}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <AppShell
       mobileBrand={<Wordmark>intlabs.</Wordmark>}
@@ -115,7 +246,7 @@ export default function App() {
           <SidebarHeader brand={<Wordmark>intlabs.</Wordmark>} />
           <SidebarNav>
             <SidebarSection>
-              {NAV.map(({ label, view: v }) => (
+              {visibleNav.map(({ label, view: v }) => (
                 <SidebarItem
                   key={v}
                   label={label}
@@ -133,6 +264,10 @@ export default function App() {
         </Sidebar>
       }
     >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-card px-4 py-3">
+        <Text as="span" tone="muted">{user.email ?? "Staff account"} · {user.role}</Text>
+        {!useStratagemSession && <Button variant="outline" size="sm" onClick={signOut}>Sign out</Button>}
+      </div>
       {renderView()}
     </AppShell>
   );

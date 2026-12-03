@@ -5,6 +5,7 @@ import User from "../models/users";
 import Team from "../models/teams";
 import jwt from "jsonwebtoken";
 import { ROLES } from "../constants/roles";
+import type { AuthenticatedRequest } from "../middleware/authentication";
 import {
   DEFAULT_AVATAR_STYLE,
   generateAndStoreAvatar,
@@ -89,6 +90,11 @@ const DUMMY_HASH = "$2b$10$CwTycUXWue0Thq9StjUM0uJ8.PjPMHUq0Q7ImV8YOZ5Yh6Ub4dGYS
  */
 export const getMe = async (req: Request, res: Response): Promise<void> => {
   try {
+    const stratagemAccount = (req as AuthenticatedRequest).stratagemAccount;
+    if (stratagemAccount) {
+      res.status(200).json(stratagemAccount);
+      return;
+    }
     const { userId, role, teamId } = (req as any).user ?? {};
 
     if (!userId) {
@@ -126,7 +132,7 @@ export const loginWithPasskey = async (req: Request, res: Response): Promise<voi
   try {
     const { passkey } = req.body;
 
-    if (!passkey) {
+    if (typeof passkey !== "string" || !passkey) {
       res.status(400).json({ message: "passkey is required." });
       return;
     }
@@ -214,7 +220,11 @@ export const createUser = async (req: Request, res: Response): Promise<void> => 
     let simulationId: string | undefined;
     let passkey:      string | undefined;
 
-    if (teamId) {
+    if (role === ROLES.TEAM) {
+      if (!teamId) {
+        res.status(400).json({ message: "teamId is required for a team account." });
+        return;
+      }
       const team = await Team.findById(teamId);
       if (!team) {
         res.status(404).json({ message: "Team not found." });
@@ -251,13 +261,14 @@ export const createUser = async (req: Request, res: Response): Promise<void> => 
       name:         name  ?? null,
       password: hashedPassword,
       role,
-      teamId:       teamId      ?? null,
+      teamId:       role === ROLES.TEAM ? teamId : null,
       simulationId: simulationId ?? null,
       passkey:      passkey      ?? null,
       avatar,
     });
 
-    res.status(201).json(user);
+    const { password: _password, ...createdUser } = user.toObject();
+    res.status(201).json(createdUser);
   } catch (err: any) {
     res.status(500).json({ message: err?.message ?? "Failed to create user." });
   }
@@ -330,8 +341,8 @@ export const regeneratePasskey = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    if (!user.simulationId) {
-      res.status(400).json({ message: "User is not bound to a simulation." });
+    if (user.role !== ROLES.TEAM || !user.teamId || !user.simulationId) {
+      res.status(400).json({ message: "Only a team account bound to a simulation can have a passkey." });
       return;
     }
 

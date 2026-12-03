@@ -5,7 +5,7 @@ import type { User } from "../types";
 
 const BLANK = { email: "", password: "", role: "team", teamId: "", simulationId: "", passkey: "" };
 
-export default function UsersPage() {
+export default function UsersPage({ readOnly = false }: { readOnly?: boolean }) {
   const [rows, setRows] = useState<User[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [error, setError] = useState("");
@@ -86,44 +86,46 @@ export default function UsersPage() {
       <PageHeader title="Users" />
       {error && <Alert tone="danger">{error}</Alert>}
 
-      <Card>
-        <Heading level={3}>Create</Heading>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Email (optional)" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-          <PasswordField label="Password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
-          <Select label="Role" options={ROLE_OPTIONS} value={form.role} onValueChange={v => v && setForm(f => ({ ...f, role: v }))} />
-          <TextField label="Team ID" value={form.teamId} onChange={e => setForm(f => ({ ...f, teamId: e.target.value }))} />
-          <Select
-            label="Simulation Type"
-            placeholder="-- none --"
-            value={selectedSimType || null}
-            // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
-            onValueChange={(v) => { setSelectedSimType(v ?? ""); setForm(f => ({ ...f, simulationId: "" })); }}
-            options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
-          />
-          <Select
-            label="Simulation (optional)"
-            placeholder="-- none --"
-            value={form.simulationId || null}
-            onValueChange={(v) => setForm(f => ({ ...f, simulationId: v ?? "" }))}
-            disabled={!selectedSimType}
-            options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
-          />
-          <TextField label="Passkey" value={form.passkey} onChange={e => setForm(f => ({ ...f, passkey: e.target.value }))} placeholder="leave blank to auto-generate" />
-        </div>
-        <Button className="self-start" onClick={handleCreate} disabled={loading}>Create</Button>
-      </Card>
+      {!readOnly && (
+        <Card>
+          <Heading level={3}>Create</Heading>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Email (optional)" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+            <PasswordField label="Password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+            <Select label="Role" options={ROLE_OPTIONS} value={form.role} onValueChange={v => v && setForm(f => ({ ...f, role: v }))} />
+            <TextField label="Team ID" value={form.teamId} onChange={e => setForm(f => ({ ...f, teamId: e.target.value }))} />
+            <Select
+              label="Simulation Type"
+              placeholder="-- none --"
+              value={selectedSimType || null}
+              // Clearing the chosen simulation is load-bearing: one from the previous type stays selectable otherwise.
+              onValueChange={(v) => { setSelectedSimType(v ?? ""); setForm(f => ({ ...f, simulationId: "" })); }}
+              options={simulationTypes.map((st: any) => ({ value: st._id, label: st.name || "(unnamed type)" }))}
+            />
+            <Select
+              label="Simulation (optional)"
+              placeholder="-- none --"
+              value={form.simulationId || null}
+              onValueChange={(v) => setForm(f => ({ ...f, simulationId: v ?? "" }))}
+              disabled={!selectedSimType}
+              options={simulations.map((s: any) => ({ value: s._id, label: s.simulationName || "(unnamed simulation)" }))}
+            />
+            <TextField label="Passkey" value={form.passkey} onChange={e => setForm(f => ({ ...f, passkey: e.target.value }))} placeholder="leave blank to auto-generate" />
+          </div>
+          <Button className="self-start" onClick={handleCreate} disabled={loading}>Create</Button>
+        </Card>
+      )}
 
       <Card>
         <Heading level={3}>All Users</Heading>
         <DataTable
           label="All Users"
-          columns={COLUMNS}
+          columns={readOnly ? COLUMNS.filter(column => column.id !== "passkey") : COLUMNS}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={r => (
+          rowActions={readOnly ? undefined : r => (
             <>
-              <Button variant="text" onClick={() => handleRegenPasskey(r._id)}>Regen Passkey</Button>
+              {r.role === "team" && <Button variant="text" onClick={() => handleRegenPasskey(r._id)}>Regen Passkey</Button>}
               <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>
             </>
           )}

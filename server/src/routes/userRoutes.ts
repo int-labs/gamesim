@@ -29,7 +29,7 @@ router.post("/", authorize([ROLES.ADMIN]), createUser);
 router.get("/", authorize([ROLES.ADMIN, ROLES.OPERATOR]), getUsers);
 // NOTE: keep "/me" above this — "/:id" would otherwise swallow it.
 router.get("/:id", authorize([ROLES.ADMIN, ROLES.OPERATOR]), getUserById);
-router.patch("/:id", updateUser);
+router.patch("/:id", authorize([ROLES.ADMIN]), updateUser);
 router.patch("/:id/regenerate-passkey", authorize([ROLES.ADMIN]), regeneratePasskey);
 router.delete("/:id", authorize([ROLES.ADMIN]), deleteUser);
 

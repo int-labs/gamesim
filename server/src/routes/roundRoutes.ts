@@ -22,9 +22,9 @@ router.use(authenticate);
 // PATCH  /rounds/:id/status      → advance/update round status (admin/operator)
 // DELETE /rounds/:id             → delete round (admin)
 router.get("/", getRoundsBySimulation);
-router.post("/:id/calculate", authenticate, authorize([ROLES.ADMIN, ROLES.OPERATOR]), calculateRound);
+router.post("/:id/calculate", authorize([ROLES.ADMIN, ROLES.OPERATOR]), calculateRound);
 // Atomic close + calculate + advance — the normal operator flow.
-router.post("/:id/end", authenticate, authorize([ROLES.ADMIN, ROLES.OPERATOR]), endRound);
+router.post("/:id/end", authorize([ROLES.ADMIN, ROLES.OPERATOR]), endRound);
 router.post("/", authorize([ROLES.ADMIN, ROLES.OPERATOR]), createRound);
 router.get("/:id", getRoundById);
 router.patch("/:id/status", authorize([ROLES.ADMIN, ROLES.OPERATOR]), updateRoundStatus);
