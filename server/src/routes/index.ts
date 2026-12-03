@@ -1,4 +1,7 @@
 import { Router } from "express";
+import { mountApiRouter } from "../services/routeAccessCatalog";
+import { enforceJournalRouteAccess } from "../middleware/routeAccessPolicy";
+import routeAccessRoutes from "./routeAccessRoutes";
 
 import authRoutes           from "./authRoutes";
 import userRoutes           from "./userRoutes";
@@ -33,41 +36,45 @@ import debriefDimensionRoutes  from "./debriefDimensionRoutes";
 
 const router = Router();
 
-router.use("/auth", authRoutes);
-router.use("/users", userRoutes);
-router.use("/simulations", simulationRoutes);
-router.use("/simulation-types", simulationTypeRoutes);
-router.use("/rounds", roundRoutes);
-router.use("/base-data", baseDataRoutes);
-router.use("/decisions", decisionRoutes);
-router.use("/projections", projectionRoutes);
-router.use("/results", resultRoutes);
-router.use("/products", productRoutes);
-router.use("/drivers", driverRoutes);
-router.use("/param-list", paramRoutes);
-router.use("/teams", teamRoutes);
-router.use("/segments", segmentRoutes);
-router.use("/global-inputs", globalInputRoutes);
-router.use("/player-config", playerConfigRoutes);
-router.use("/leaderboard-config", leaderboardConfigRoutes);
-router.use("/reports", reportRoutes);
-router.use("/avatars", avatarRoutes);
-router.use("/team-progress", teamProgressRoutes);
-router.use("/run-reports", teamRunReportRoutes);
-router.use("/round-notes", roundNoteRoutes);
-router.use("/debriefs", debriefRoutes);
+// Admin-only management API is intentionally outside the governed catalog so
+// administrators always retain access to maintain Journal policies.
+router.use("/route-access", routeAccessRoutes);
+
+mountApiRouter(router, "/auth", authRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/users", userRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/simulations", simulationRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/simulation-types", simulationTypeRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/rounds", roundRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/base-data", baseDataRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/decisions", decisionRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/projections", projectionRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/results", resultRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/products", productRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/drivers", driverRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/param-list", paramRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/teams", teamRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/segments", segmentRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/global-inputs", globalInputRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/player-config", playerConfigRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/leaderboard-config", leaderboardConfigRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/reports", reportRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/avatars", avatarRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/team-progress", teamProgressRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/run-reports", teamRunReportRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/round-notes", roundNoteRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/debriefs", debriefRoutes, enforceJournalRouteAccess);
 // The player's per-round chart data. Distinct from "/debriefs", which is the
 // operator's authored markdown wrap-up for the whole simulation.
-router.use("/round-debrief", roundDebriefRoutes);
+mountApiRouter(router, "/round-debrief", roundDebriefRoutes, enforceJournalRouteAccess);
 // The CONFIGURATION behind that slide: which charts a simulation type shows,
 // and the global gallery of shapes they are drawn with.
-router.use("/debrief-charts", debriefChartRoutes);
-router.use("/debrief-chart-styles", debriefChartStyleRoutes);
+mountApiRouter(router, "/debrief-charts", debriefChartRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/debrief-chart-styles", debriefChartStyleRoutes, enforceJournalRouteAccess);
 // What a chart MAY plot for a given type — what the X/Y/grouping selects read.
-router.use("/debrief-dimensions", debriefDimensionRoutes);
+mountApiRouter(router, "/debrief-dimensions", debriefDimensionRoutes, enforceJournalRouteAccess);
 // router.use("/upload", uploadRoutes);
-router.use("/image-assets", imageAssetsRoutes);
-router.use("/initiatives", initiativeRoutes);
+mountApiRouter(router, "/image-assets", imageAssetsRoutes, enforceJournalRouteAccess);
+mountApiRouter(router, "/initiatives", initiativeRoutes, enforceJournalRouteAccess);
 
 router.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
