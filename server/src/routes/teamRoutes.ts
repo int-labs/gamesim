@@ -22,7 +22,7 @@ const router = Router();
 // from src/lib/auth.ts; teams sign in by passkey and get their own token.
 router.use(authenticate);
 
-router.post("/", authorize([ROLES.ADMIN]), createTeam);
+router.post("/", authorize([ROLES.ADMIN], [ROLES.OPERATOR, ROLES.CLIENT]), createTeam);
 router.get("/", getAllTeams);
 // router.get("/", getTeams);
 router.get("/:id", getTeamById);

@@ -1,10 +1,14 @@
 import { Request, Response } from "express";
 import Simulation from "../models/simulations";
+import { ROLES } from "../constants/roles";
+import type { AuthenticatedRequest } from "../middleware/authentication";
 
 // GET /simulations
 export const getAllSimulations = async (req: Request, res: Response): Promise<void> => {
   try {
-    const simulations = await Simulation.find().sort({ createdAt: -1 });
+    const staff = (req as AuthenticatedRequest).stratagemAccount;
+    const filter = staff && staff.role !== ROLES.ADMIN ? { _id: { $in: staff.simulationIds } } : {};
+    const simulations = await Simulation.find(filter).sort({ createdAt: -1 });
     res.status(200).json(simulations);
   } catch (err: any) {
     res.status(500).json({ message: err?.message ?? "Failed to fetch simulations." });

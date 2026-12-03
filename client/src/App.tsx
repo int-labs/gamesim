@@ -80,7 +80,7 @@ const NAV: { label: string; view: View }[] = [
   { label: "Sim Page (Preview)", view: "sim-page" },
 ];
 
-type StaffRole = "admin" | "operator";
+type StaffRole = "admin" | "operator" | "client";
 type StaffUser = { email?: string; role: StaffRole; [key: string]: unknown };
 
 const SESSION_KEY = "gamesim.staff.session";
@@ -88,6 +88,7 @@ const OPERATOR_VIEWS = new Set<View>([
   "simulations", "rounds", "teams", "users", "decisions", "projections", "results",
   "debrief-charts", "round-debrief",
 ]);
+const SHARED_STAFF_VIEWS = new Set<View>(["simulations", "rounds", "teams", "results"]);
 
 const responseBody = (response: any) => response?.data?.data ?? response?.data;
 const responseUser = (response: any) => {
@@ -95,7 +96,8 @@ const responseUser = (response: any) => {
   return body?.user ?? body;
 };
 const isStaffUser = (value: any): value is StaffUser =>
-  value && (value.role === "admin" || value.role === "operator");
+  value && (value.role === "admin" || value.role === "operator" ||
+    (useStratagemSession && value.role === "client"));
 
 export default function App() {
   const [view, setView] = useState<View>("simulations");
@@ -174,14 +176,18 @@ export default function App() {
   };
 
   const operatorMode = user?.role === "operator";
-  const visibleNav = operatorMode ? NAV.filter(({ view: navView }) => OPERATOR_VIEWS.has(navView)) : NAV;
+  const clientMode = user?.role === "client";
+  const cohortScoped = useStratagemSession && (operatorMode || clientMode);
+  const visibleNav = cohortScoped ? NAV.filter(({ view }) =>
+    SHARED_STAFF_VIEWS.has(view) || (operatorMode && view === "round-debrief")
+  ) : operatorMode ? NAV.filter(({ view }) => OPERATOR_VIEWS.has(view)) : NAV;
 
   const renderView = () => {
     switch (view) {
-      case "simulations": return <SimulationsPage operatorMode={operatorMode} />;
+      case "simulations": return <SimulationsPage operatorMode={operatorMode} cohortScoped={cohortScoped} readOnly={clientMode} />;
       case "simulation-types": return <SimulationTypesPage />;
-      case "rounds": return <RoundsPage operatorMode={operatorMode} />;
-      case "teams": return <TeamsPage readOnly={operatorMode} />;
+      case "rounds": return <RoundsPage operatorMode={operatorMode} clientMode={clientMode} />;
+      case "teams": return <TeamsPage readOnly={operatorMode && !cohortScoped} cohortScoped={cohortScoped} />;
       case "users": return <UsersPage readOnly={operatorMode} />;
       case "segments": return <SegmentsPage />;
       case "products": return <ProductsPage />;
@@ -190,7 +196,7 @@ export default function App() {
       case "decisions": return <DecisionsPage readOnly={operatorMode} />;
       case "param-list": return <ParamListPage />;
       case "projections": return <ProjectionsPage readOnly={operatorMode} />;
-      case "results": return <ResultsPage />;
+      case "results": return <ResultsPage cohortScoped={cohortScoped} />;
       case "chart-gallery": return <ChartGalleryPage />;
       case "debrief-charts": return <DebriefChartsPage />;
       case "round-debrief": return <RoundDebriefPage />;

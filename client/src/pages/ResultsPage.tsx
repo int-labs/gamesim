@@ -3,7 +3,7 @@ import { Alert, Button, Card, DataTable, Heading, PageHeader, Select, Text, Text
 import { getResults, downloadRoundReport, getSimulations, getSimulationTypes, getProducts, getSegments } from "../api";
 import type { Result } from "../types";
 
-export default function ResultsPage() {
+export default function ResultsPage({ cohortScoped = false }: { cohortScoped?: boolean }) {
   const [rows, setRows] = useState<Result[]>([]);
   const [filterSim, setFilterSim] = useState("");
   const [filterRound, setFilterRound] = useState("");
@@ -70,6 +70,7 @@ export default function ResultsPage() {
   };
 
   const load = async () => {
+    if (cohortScoped && !filterSim) { setRows([]); return; }
     try {
       const res = await getResults(
         filterSim || undefined,

@@ -7,7 +7,7 @@ import { authenticateStratagemSession, STRATAGEM_COOKIE } from "./stratagemSessi
 
 export type AuthenticatedRequest = Request & {
   user?: JwtPayload & { role: Role; userId?: string; teamId?: string };
-  stratagemAccount?: { _id: string; role: Role; email?: string; name?: string };
+  stratagemAccount?: { _id: string; role: Role; email?: string; name?: string; simulationIds: string[] };
 };
 
 const roles: ReadonlySet<unknown> = new Set(Object.values(ROLES));

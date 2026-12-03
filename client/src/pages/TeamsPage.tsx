@@ -5,7 +5,7 @@ import type { Team } from "../types";
 
 const BLANK = { teamName: "", teamLeader: "", score: 0, marketShare: 0 };
 
-export default function TeamsPage({ readOnly = false }: { readOnly?: boolean }) {
+export default function TeamsPage({ readOnly = false, cohortScoped = false }: { readOnly?: boolean; cohortScoped?: boolean }) {
   const [rows, setRows] = useState<Team[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [filterSim, setFilterSim] = useState("");
@@ -33,6 +33,7 @@ export default function TeamsPage({ readOnly = false }: { readOnly?: boolean }) 
   }, [selectedSimType]);
 
   const load = async () => {
+    if (cohortScoped && !filterSim) { setRows([]); return; }
     try {
       const res = await getTeams(filterSim || undefined);
       setRows(res.data?.data ?? res.data);
@@ -113,7 +114,7 @@ export default function TeamsPage({ readOnly = false }: { readOnly?: boolean }) 
           columns={COLUMNS}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={readOnly ? undefined : r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
+          rowActions={readOnly || cohortScoped ? undefined : r => <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
         />
       </Card>
     </>

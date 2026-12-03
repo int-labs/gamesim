@@ -26,7 +26,9 @@ const MODE_OPTIONS: { value: SimulationMode; label: string }[] = [
   { value: "single_player", label: "Single player — projections are the result" },
 ];
 
-export default function SimulationsPage({ operatorMode = false }: { operatorMode?: boolean }) {
+export default function SimulationsPage({ operatorMode = false, cohortScoped = false, readOnly = false }: {
+  operatorMode?: boolean; cohortScoped?: boolean; readOnly?: boolean;
+}) {
   const [rows, setRows] = useState<Simulation[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [error, setError] = useState("");
@@ -143,7 +145,7 @@ export default function SimulationsPage({ operatorMode = false }: { operatorMode
       <PageHeader title="Simulations" />
       {error && <Alert tone="danger">{error}</Alert>}
 
-      <Card>
+      {!cohortScoped && <Card>
         <Heading level={3}>Create</Heading>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Name" value={form.simulationName} onChange={e => setForm(f => ({ ...f, simulationName: e.target.value }))} />
@@ -166,7 +168,7 @@ export default function SimulationsPage({ operatorMode = false }: { operatorMode
           />
         </div>
         <Button className="self-start" onClick={handleCreate} disabled={loading}>Create</Button>
-      </Card>
+      </Card>}
 
       <Card>
         <Heading level={3}>All Simulations</Heading>
@@ -175,7 +177,7 @@ export default function SimulationsPage({ operatorMode = false }: { operatorMode
           columns={columns}
           rows={rows}
           rowKey={r => r._id}
-          rowActions={r => editingId === r._id ? (
+          rowActions={readOnly ? undefined : r => editingId === r._id ? (
             <>
               <Button variant="text" onClick={() => handleUpdate(r._id)}>Save</Button>
               <Button variant="text" onClick={() => setEditingId(null)}>Cancel</Button>

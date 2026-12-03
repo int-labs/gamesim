@@ -10,12 +10,15 @@ import decisionsRoutes from "../routes/decisionsRoutes";
 import projectionRoutes from "../routes/projectionRoutes";
 import productRoutes from "../routes/productRoutes";
 import segmentRoutes from "../routes/segmentRoutes";
+import simulationRoutes from "../routes/simulationRoutes";
+import Simulation from "../models/simulations";
 import { ROLES } from "../constants/roles";
 
 jest.mock("../models/users", () => ({ findById: jest.fn() }));
 jest.mock("../models/teams", () => ({ exists: jest.fn() }));
 jest.mock("../models/products", () => ({ findByIdAndUpdate: jest.fn() }));
 jest.mock("../models/segment", () => ({ findByIdAndDelete: jest.fn() }));
+jest.mock("../models/simulations", () => ({ find: jest.fn(), findById: jest.fn() }));
 jest.mock("../controllers/decisionsControllers", () => ({
   createDecision: (_req: express.Request, res: express.Response) => res.sendStatus(201),
   deleteDecisionsByRound: jest.fn(),
@@ -45,6 +48,7 @@ app.use("/decisions", decisionsRoutes);
 app.use("/projections", projectionRoutes);
 app.use("/products", productRoutes);
 app.use("/segments", segmentRoutes);
+app.use("/simulations", simulationRoutes);
 
 const originalSecret = process.env.JWT_SECRET;
 const staffLookup = jest.mocked(User.findById);
@@ -138,7 +142,7 @@ it.each([["/decisions", 201], ["/projections/recalc", 200]])(
   },
 );
 
-it("accepts a same-origin Stratagem admin write and refuses cross-origin or operator writes", async () => {
+it("accepts a same-origin Stratagem admin write and refuses cross-origin or operator configuration writes", async () => {
   const endpoint = "https://console.example.test/et-prime/api/auth/me";
   const originalEndpoint = process.env.STRATAGEM_SSO_ME_URL;
   process.env.STRATAGEM_SSO_ME_URL = endpoint;
@@ -165,6 +169,33 @@ it("accepts a same-origin Stratagem admin write and refuses cross-origin or oper
       .set("Cookie", "stratagem_session=operator-test-session")
       .expect(403);
     expect(Segment.findByIdAndDelete).toHaveBeenCalledTimes(1);
+  } finally {
+    sessionCheck.mockRestore();
+    if (originalEndpoint === undefined) delete process.env.STRATAGEM_SSO_ME_URL;
+    else process.env.STRATAGEM_SSO_ME_URL = originalEndpoint;
+  }
+});
+
+it.each([ROLES.OPERATOR, ROLES.CLIENT])("scopes %s to assigned Journal simulations", async (role) => {
+  const originalEndpoint = process.env.STRATAGEM_SSO_ME_URL;
+  process.env.STRATAGEM_SSO_ME_URL = "https://console.example.test/et-prime/api/auth/me";
+  const sessionCheck = jest.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({ user: { _id: staffId, role, simulationIds: [simulationId] } })
+  );
+  jest.mocked(Simulation.find).mockReturnValue({
+    sort: async () => [{ _id: simulationId }],
+  } as unknown as ReturnType<typeof Simulation.find>);
+  jest.mocked(Simulation.findById).mockResolvedValue({ _id: simulationId } as never);
+  try {
+    await request(app).get("/simulations")
+      .set("Cookie", "stratagem_session=staff-session")
+      .expect(200, [{ _id: simulationId }]);
+    expect(Simulation.find).toHaveBeenCalledWith({ _id: { $in: [simulationId] } });
+    await request(app).get(`/simulations/${simulationId}`)
+      .set("Cookie", "stratagem_session=staff-session").expect(200);
+    await request(app).get(`/simulations/${otherId}`)
+      .set("Cookie", "stratagem_session=staff-session").expect(403);
+    expect(Simulation.findById).toHaveBeenCalledTimes(1);
   } finally {
     sessionCheck.mockRestore();
     if (originalEndpoint === undefined) delete process.env.STRATAGEM_SSO_ME_URL;

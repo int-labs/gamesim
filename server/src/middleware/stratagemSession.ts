@@ -2,6 +2,7 @@ import type { NextFunction, Response } from "express";
 import { isObjectIdOrHexString } from "mongoose";
 import { ROLES } from "../constants/roles";
 import type { AuthenticatedRequest } from "./authentication";
+import { authorizeJournalCohort } from "./authorizeJournalCohort";
 
 export const STRATAGEM_COOKIE = "stratagem_session";
 
@@ -33,17 +34,24 @@ export async function authenticateStratagemSession(
     if (!result.ok) throw new Error("SSO session check failed");
 
     const { user } = await result.json() as {
-      user?: { _id?: string; role?: string; email?: string; name?: string; status?: string };
+      user?: { _id?: string; role?: string; email?: string; name?: string; status?: string; simulationIds?: unknown };
     };
-    // Start with platform admins. Operator/client grants must be enforced
-    // on Gamesim resources before their shared sessions can be accepted.
-    if (!user || !isObjectIdOrHexString(user._id) || user.role !== ROLES.ADMIN || user.status === "suspended") {
-      res.status(403).json({ message: "Gamesim SSO is available to Stratagem admins." });
+    if (!user || !isObjectIdOrHexString(user._id) || user.status === "suspended" ||
+      (user.role !== ROLES.ADMIN && user.role !== ROLES.OPERATOR && user.role !== ROLES.CLIENT)) {
+      res.status(403).json({ message: "This account cannot access Journal." });
       return;
     }
     const id = String(user._id);
-    req.user = { userId: id, role: ROLES.ADMIN };
-    req.stratagemAccount = { _id: id, role: ROLES.ADMIN, email: user.email, name: user.name };
+    const simulationIds = Array.isArray(user.simulationIds)
+      ? user.simulationIds.filter((id): id is string => typeof id === "string" && isObjectIdOrHexString(id))
+          .map(id => id.toLowerCase())
+      : [];
+    req.user = { userId: id, role: user.role };
+    req.stratagemAccount = { _id: id, role: user.role, email: user.email, name: user.name, simulationIds };
+    if (user.role !== ROLES.ADMIN && !(await authorizeJournalCohort(req))) {
+      res.status(403).json({ message: "This action is restricted to authorized Journal cohorts and roles." });
+      return;
+    }
   } catch {
     res.status(503).json({ message: "Could not check your Stratagem session. Try again shortly." });
     return;

@@ -5,7 +5,9 @@ import type { Round } from "../types";
 
 const BLANK = { roundNumber: 0, status: "Pending", durationMinutes: "" };
 
-export default function RoundsPage({ operatorMode = false }: { operatorMode?: boolean }) {
+export default function RoundsPage({ operatorMode = false, clientMode = false }: {
+  operatorMode?: boolean; clientMode?: boolean;
+}) {
   const [rows, setRows] = useState<Round[]>([]);
   const [form, setForm] = useState({ ...BLANK });
   const [simulationTypes, setSimulationTypes] = useState<any[]>([]);
@@ -19,6 +21,7 @@ export default function RoundsPage({ operatorMode = false }: { operatorMode?: bo
   const [calcResult, setCalcResult] = useState("");
 
   const load = async () => {
+    if (!filterSim) { setRows([]); return; }
     try {
       const res = await getRounds(filterSim || undefined);
       setRows(res.data?.data ?? res.data);
@@ -176,7 +179,7 @@ export default function RoundsPage({ operatorMode = false }: { operatorMode?: bo
         />
       </div>
 
-      <Card>
+      {!clientMode && <Card>
         <Heading level={3}>Create</Heading>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Round Number" type="number" value={form.roundNumber} onChange={e => setForm(f => ({ ...f, roundNumber: Number(e.target.value) }))} />
@@ -184,7 +187,7 @@ export default function RoundsPage({ operatorMode = false }: { operatorMode?: bo
           <TextField label="Duration (minutes)" type="number" value={form.durationMinutes} onChange={e => setForm(f => ({ ...f, durationMinutes: e.target.value }))} />
         </div>
         <Button className="self-start" onClick={handleCreate} disabled={loading || !filterSim}>Create</Button>
-      </Card>
+      </Card>}
 
       <Card>
         <Heading level={3}>All Rounds</Heading>
@@ -204,16 +207,16 @@ export default function RoundsPage({ operatorMode = false }: { operatorMode?: bo
               {r.status === "Pending" && (
                 <Button variant="text" onClick={() => handlePatch(r._id, "Active")}>→ Active</Button>
               )}
-              {r.status === "Active" && (
+              {!clientMode && r.status === "Active" && (
                 <Button variant="text" onClick={() => handlePatch(r._id, "Completed")}>→ Completed</Button>
               )}
-              {r.status === "Completed" && (
+              {!clientMode && r.status === "Completed" && (
                 <Button variant="text" onClick={() => handlePatch(r._id, "Active")}>← Active</Button>
               )}
-              {!operatorMode && (r.status === "Active" || r.status === "Completed") && (
+              {!operatorMode && !clientMode && (r.status === "Active" || r.status === "Completed") && (
                 <Button variant="text" tone="danger" onClick={() => handleReset(r)}>↺ Reset</Button>
               )}
-              {!operatorMode && <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
+              {!operatorMode && !clientMode && <Button variant="text" tone="danger" onClick={() => handleDelete(r._id)}>Delete</Button>}
             </div>
           )}
         />
