@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "types": ["node"],
+    "baseUrl": ".",
+    // !important the linked platform would otherwise type-check against stratagemV2's Express types
+    "paths": {
+      "express": ["./node_modules/@types/express"],
+      "express-serve-static-core": ["./node_modules/@types/express-serve-static-core"]
+    }
+  },
+  "include": ["src/**/*"]
+}
