@@ -105,6 +105,53 @@ function applyLabels(node: any, labels: ChartLabels): any {
   return out;
 }
 
+const VALUE_CHANNELS = ["x", "y"] as const;
+
+/** A quantitative x or y bound to a row field; an explicit domain is the shape's own choice and is left alone. */
+const fieldAxis = (enc: any): boolean =>
+  !!enc && enc.type === "quantitative" && typeof enc.field === "string" && enc.scale?.domain === undefined;
+
+/** An axis whose values are all zero spans 0 to 1, since d3 draws a zero-width domain at the middle of the plot. */
+function applyAllZeroFallback(node: any): any {
+  if (!node || typeof node !== "object") return node;
+
+  const topRows: unknown[] = Array.isArray(node.data?.values) ? node.data.values : [];
+  const parts: { encoding: any; rows: unknown[] }[] = [
+    ...(node.encoding ? [{ encoding: node.encoding, rows: topRows }] : []),
+    ...(Array.isArray(node.layer) ? node.layer : [])
+      .filter((l: any) => l?.encoding)
+      .map((l: any) => ({ encoding: l.encoding, rows: Array.isArray(l.data?.values) ? l.data.values : topRows })),
+  ];
+
+  // !important layers share one scale per channel, so all-zero is judged across every layer at once.
+  const allZero = new Set<string>();
+  for (const channel of VALUE_CHANNELS) {
+    const values = parts.flatMap(({ encoding, rows }) => {
+      const enc = encoding[channel];
+      if (!fieldAxis(enc)) return [];
+      return rows.map((r: any) => r?.[enc.field]).filter((v) => v != null).map(Number).filter(Number.isFinite);
+    });
+    if (values.length > 0 && values.every((v) => v === 0)) allZero.add(channel);
+  }
+  if (allZero.size === 0) return node;
+
+  const widen = (encoding: any) => {
+    const next = { ...encoding };
+    for (const channel of allZero) {
+      const enc = next[channel];
+      if (fieldAxis(enc)) next[channel] = { ...enc, scale: { ...(enc.scale ?? {}), domain: [0, 1] } };
+    }
+    return next;
+  };
+
+  const out = { ...node };
+  if (out.encoding) out.encoding = widen(out.encoding);
+  if (Array.isArray(out.layer)) {
+    out.layer = out.layer.map((l: any) => (l?.encoding ? { ...l, encoding: widen(l.encoding) } : l));
+  }
+  return out;
+}
+
 /** How a chart prints its values. `moneyFmt` is the regional money format of the chart's `locale`. */
 export type ValueFormat = "plain" | "moneyFmt";
 
@@ -184,7 +231,7 @@ export async function renderChartToSvg({
   assertSafeSpec(spec);
 
   // Labels and formats are our own strings, applied after the safety check.
-  const labelled = applyLabels(bindDatasets(spec, datasets), labels ?? {});
+  const labelled = applyLabels(applyAllZeroFallback(bindDatasets(spec, datasets)), labels ?? {});
   const money = valueFormat === "moneyFmt";
   const bound = money ? applyMoney(labelled) : labelled;
 
