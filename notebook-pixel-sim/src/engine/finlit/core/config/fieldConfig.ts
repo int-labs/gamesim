@@ -198,88 +198,39 @@ export const specUnitCost = (genre: string, spec: ProductionSpec): number => {
 export const priceAnchorCost = (genre: string): number =>
   specUnitCost(genre, priceAnchorSpec(genre));
 
-/**
- * How TOLERANT a market is about price — the VoC weight for `selling_price`,
- * which cannot come from `direction` because that is 0 on every product.
- *
- *     weight = (max − min) / PRICE_MAX
- *
- * The share of the whole price universe this market will accept. A notebook
- * priced anywhere from $10 to $40 against a $40 ceiling takes 0.75 of it and is
- * tolerant; one confined to $5–$20 takes 0.375 and is not.
- *
- * ⚠ THE RATIO VERSION COULD NOT TELL $5–$20 FROM $10–$40. `min / (min + max)`
- * is scale-invariant — both are 1:4, both scored exactly 0.2000, and all four
- * live products came out "Tolerant". Any measure built only from the two bounds
- * has that flaw; separating them needs an ABSOLUTE divisor, which is what
- * `PRICE_MAX` is. Owner, 2026-10-15.
- *
- * Bounded [0, 1]: a span cannot exceed the ceiling it is measured against, and
- * the slider is capped at the same constant.
- *
- * ONE DEFINITION, TWO READERS — the market tab's label and the debrief's VoC
- * tick. They were separate, and a notebook could read "Tolerant" on one and
- * carry a high price weight on the other.
- */
+/** How much a market cares about price: the VoC weight for `selling_price` and the market tab's label, one definition. */
 export interface PriceSensitivity {
-  /** `(max − min) / PRICE_MAX` on the market's `selling_price` field, [0, 1].
-   *  HIGH means tolerant — the opposite of the ratio version it replaced. */
+  /** `1 − (max − min) / PRICE_MAX`, [0, 1]: a narrow accepted range weighs high, a wide one low. */
   weight: number;
   label: 'Tolerant' | 'Moderate' | 'Picky' | 'Very picky';
 }
 
-/**
- * EVEN QUARTERS of [0, 1]. Owner-set 2026-10-15.
- *
- * They can be even now because the weight uses the whole range: it is a share
- * of `PRICE_MAX`, so 0 and 1 are both real values rather than asymptotes. The
- * previous bands were four 0.025-wide slivers crowded at 0.250 — hand-tuned to
- * separate four products whose ratio-based weights spanned 0.06 in total, which
- * stopped separating anything the moment the bounds were re-authored.
- *
- * The cuts are `<=`, so a span landing exactly on a quarter takes the LOWER
- * band. Exact fractions rather than decimals: a $10–$40 span against a $40
- * ceiling is 0.75 precisely, and `0.75 <= 0.75` must not hinge on the last bit.
- *
- * Live, at PRICE_MAX 40:
- *     Anime 10–40 = 0.750 Tolerant    Cutesy 6–25 = 0.475 Moderate
- *     Indie 10–40 = 0.750 Tolerant    Minimalist 5–20 = 0.375 Moderate
- */
+/** Even quarters of the accepted price SHARE, not the weight; `<=` cuts, so a share on a quarter takes the lower band. */
 const PICKY_BANDS = {
   veryPicky: 1 / 4,   // 0.25 — span is a quarter of the universe or less
   picky:     1 / 2,   // 0.50
   moderate:  3 / 4,   // 0.75 — above this the market takes almost any price
 } as const;
 
-/**
- * THE formula, from bounds alone.
- *
- * Two entry points, one implementation: `priceSensitivity(genre)` resolves the
- * bounds from the hydrated `FIELD_CONFIG`, while the round debrief already has
- * them on the wire (`GET /round-debrief` ships raw `minValue`/`maxValue` rather
- * than normalising, precisely so this stays the only definition).
- */
+/** THE formula, from bounds alone; `priceSensitivity(genre)` and the round debrief both call it. */
 export const priceSensitivityFromBounds = (
   minValue: number | null | undefined,
   maxValue: number | null | undefined,
 ): PriceSensitivity => {
   const lo = Number(minValue) || 0;
   const hi = Number(maxValue) || 0;
-  // An unauthored field (both bounds 0) is NOT the most tolerant market — it is
-  // no market at all, so it scores 0 and sits at the bottom of the axis rather
-  // than the top. `PRICE_MAX` is read at call time, never captured at module
-  // scope: it is `export let` and the operator's config can rebind it.
+  // !important `PRICE_MAX` is read at call time; it is `export let` and the operator's config rebinds it.
   const span = Math.max(0, hi - lo);
-  const weight = PRICE_MAX > 0 ? Math.min(1, span / PRICE_MAX) : 0;
+  // The share of the price universe the market accepts; the label bands read this, the weight is its inverse.
+  const share = PRICE_MAX > 0 ? Math.min(1, span / PRICE_MAX) : 0;
+  // An unauthored field (no ceiling) is no market at all, so it weighs 0 rather than ranking top.
+  const weight = hi > 0 ? 1 - share : 0;
   return {
-    // HIGH IS TOLERANT — a wide span means the market accepts most prices. The
-    // ratio version this replaced read the other way round, so the bands were
-    // inverted with it.
     weight,
     label:
-      weight <= PICKY_BANDS.veryPicky ? 'Very picky'
-      : weight <= PICKY_BANDS.picky ? 'Picky'
-      : weight <= PICKY_BANDS.moderate ? 'Moderate'
+      share <= PICKY_BANDS.veryPicky ? 'Very picky'
+      : share <= PICKY_BANDS.picky ? 'Picky'
+      : share <= PICKY_BANDS.moderate ? 'Moderate'
       : 'Tolerant',
   };
 };
