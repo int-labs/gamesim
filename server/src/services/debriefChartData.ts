@@ -14,21 +14,21 @@ export interface ChartRow {
   /** A label, or a number when `xAxis` is bound to a measure (a scatter). */
   x: string | number | null;
   y: number | null;
-  /** The scatter's area multiplier, from `sizeFactor` of a measure-bound x; null when x is a label. */
+  /** The scatter's area share in [0, 1], from `applyLogSizes`; null when x is a label. */
   size: number | null;
   series: string;
   /** !important the measure's KEY, so a pivot matches by key, never by its display label. */
   measure: string;
 }
 
-/** The scatter's area multiplier: 1 + x, with x divided by 150 until it is under 150. */
-const sizeFactor = (x: number | null): number | null => {
-  if (x === null) return null;
-  let n = x;
-  while (n >= 150) {
-    n = n / 150;
+/** Scatter size: `log10(1 + 9 * x / maxX)` over the chart's own rows, so the largest x is 1 and x <= 0 is 0. */
+const applyLogSizes = (rows: ChartRow[]): void => {
+  const xs = rows.map((r) => (typeof r.x === "number" ? r.x : 0));
+  const maxX = Math.max(0, ...xs);
+  for (const r of rows) {
+    if (typeof r.x !== "number") continue;
+    r.size = maxX > 0 && r.x > 0 ? Math.log10(1 + (9 * r.x) / maxX) : 0;
   }
-  return 1 + n;
 };
 
 /** One combo row per x and series: `y` is yAxis[0] (the bar), `marker` is yAxis[1], `ratio` is their quotient. */
@@ -279,7 +279,7 @@ export function buildChartRows({
             rows.push({
               x: xIsMeasure ? x : xv.label,
               y,
-              size: sizeFactor(x),
+              size: null,
               series: gv.label,
               measure: m,
             });
@@ -289,6 +289,7 @@ export function buildChartRows({
     }
   }
 
+  applyLogSizes(rows);
   return rows;
 }
 
