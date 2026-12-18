@@ -152,6 +152,17 @@ function applyAllZeroFallback(node: any): any {
   return out;
 }
 
+const LEGEND_ORIENTS = ["top", "bottom", "left", "right"] as const;
+
+/** Legends grow from the middle of their side; a shape's own layout for an orient wins. */
+function applyCentredLegends(node: any): any {
+  const legend = node?.config?.legend ?? {};
+  const own = legend.layout ?? {};
+  const layout: Record<string, unknown> = {};
+  for (const orient of LEGEND_ORIENTS) layout[orient] = { anchor: "middle", ...(own[orient] ?? {}) };
+  return { ...node, config: { ...(node?.config ?? {}), legend: { ...legend, layout: { ...own, ...layout } } } };
+}
+
 /** How a chart prints its values. `moneyFmt` is the regional money format of the chart's `locale`. */
 export type ValueFormat = "plain" | "moneyFmt";
 
@@ -231,7 +242,7 @@ export async function renderChartToSvg({
   assertSafeSpec(spec);
 
   // Labels and formats are our own strings, applied after the safety check.
-  const labelled = applyLabels(applyAllZeroFallback(bindDatasets(spec, datasets)), labels ?? {});
+  const labelled = applyLabels(applyCentredLegends(applyAllZeroFallback(bindDatasets(spec, datasets))), labels ?? {});
   const money = valueFormat === "moneyFmt";
   const bound = money ? applyMoney(labelled) : labelled;
 
