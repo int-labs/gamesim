@@ -21,12 +21,12 @@ export interface ChartRow {
   measure: string;
 }
 
-/** The scatter's area multiplier: 1 + x, with x divided by 75 until it is under 75. */
+/** The scatter's area multiplier: 1 + x, with x divided by 150 until it is under 150. */
 const sizeFactor = (x: number | null): number | null => {
   if (x === null) return null;
   let n = x;
-  while (n >= 75) {
-    n = n / 75;
+  while (n >= 150) {
+    n = n / 150;
   }
   return 1 + n;
 };
