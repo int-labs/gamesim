@@ -176,6 +176,8 @@ export interface DebriefPayload {
   rounds:       DebriefRound[];
   /** The type's live global input items, for the `eachItem` fan. */
   items:        DebriefItem[];
+  /** cost or lever category key → display label; a key with no entry prints as itself. */
+  categoryLabels: Record<string, string>;
 }
 
 // ── Derived: energy and lever investment ─────────────────────────────────────
@@ -367,6 +369,7 @@ export interface DebriefInput {
   /** The type's GlobalInput containers, for the item fan. */
   globalInputs: Array<{
     category?: unknown;
+    label?:    unknown;
     inputs?:   Array<{ _id: unknown; key?: unknown; label?: unknown }>;
   }>;
 }
@@ -475,5 +478,28 @@ export function buildDebriefSeries(input: DebriefInput): DebriefPayload {
       return { roundNumber: r, teams: teamsOut };
     });
 
-  return { simulationId, roundNumber, you, teams: teamRefs, products: productMeta, rounds, items };
+  return { simulationId, roundNumber, you, teams: teamRefs, products: productMeta, rounds, items, categoryLabels: categoryLabelsOf(globalInputs, byRound) };
+}
+
+/** Container labels from the live config win; other categories take the label stored on their cost rows. */
+function categoryLabelsOf(globalInputs: DebriefInput["globalInputs"], byRound: DebriefInput["byRound"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const decs of byRound.values()) {
+    for (const dec of decs) {
+      for (const metrics of Object.values(dec?.scored ?? {})) {
+        const rows = (metrics as unknown as { incurredCosts?: Array<{ category?: unknown; label?: unknown }> }).incurredCosts ?? [];
+        for (const row of rows) {
+          const key = String(row.category ?? "").trim();
+          const label = String(row.label ?? "").trim();
+          if (key && label && label !== key && !out[key]) out[key] = label;
+        }
+      }
+    }
+  }
+  for (const gi of globalInputs) {
+    const key = String(gi.category ?? "").trim();
+    const label = String(gi.label ?? "").trim();
+    if (key && label) out[key] = label;
+  }
+  return out;
 }

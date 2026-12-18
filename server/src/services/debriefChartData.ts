@@ -241,7 +241,7 @@ export function buildChartRows({
 
       const expand = (dim: string | null): DimValue[] => {
         if (dim === "round")   return ONE(`Round ${round.roundNumber + 1}`);
-        if (dim === "lever")   return leverKeys.map((k) => ({ label: k, slice: { lever: k } }));
+        if (dim === "lever")   return leverKeys.map((k) => ({ label: payload.categoryLabels?.[k] ?? k, slice: { lever: k } }));
         if (dim === "spec")    return [...specKeys].map(([k, l]) => ({ label: l, slice: { spec: k } }));
         if (dim === "measure") {
           return measures.map((m) => ({ label: measureLabel(m, payload.items), slice: { measure: m } }));

@@ -825,7 +825,7 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
       incurredCosts.push({
         key:          "consignment_cogs",
         label:        "Channel consignment",
-        category:     "sales_channel",
+        category:     "consignment",
         inputQty:     unitsSold,
         leftover:     0,
         costPerUnit:  consignmentCogsPerUnit,
@@ -837,7 +837,7 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
       incurredCosts.push({
         key:          "consignment_opex",
         label:        "Channel consignment",
-        category:     "sales_channel",
+        category:     "consignment",
         inputQty:     unitsSold,
         leftover:     0,
         costPerUnit:  consignmentOpexPerUnit,
