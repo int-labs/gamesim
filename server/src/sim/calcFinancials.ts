@@ -377,6 +377,9 @@ const getDecisionInput = (
   );
 };
 
+/** A count of notebooks or customers, rounded up; the epsilon stops float noise like 148.0000001 becoming 149. */
+const ceilCount = (n: number): number => Math.ceil(n - 1e-9);
+
 /** An enum field's multiplier, `options[chosenKey]`; 1 when unanswered or unknown, so an absent choice is neutral. */
 const enumMultiplier = (
   decision:     DecisionDocument | undefined,
@@ -707,14 +710,14 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
       else                   consignmentOpexPerUnit += perUnit;
     }
     
-    const inventoryQty = productFields
+    const inventoryQty = ceilCount(productFields
       .filter((f) => f.direction !== undefined && f.direction !== null && f.key !== SELLING_PRICE_KEY && f.type !== "enum")
       .reduce((product, field) => {
         const value = getDecisionInput(decision, productId, field);
         // A zero contributes NOTHING. Must not round here: rounding
         // mid-reduction made the result depend on `productFields` ORDER.
         return value === 0 ? product : product * Math.max(0, 1 - (value * 0.01));
-      }, INVENTORY_BASE) * inventoryAugmentation / qualityMult;
+      }, INVENTORY_BASE) * inventoryAugmentation / qualityMult);
 
     const augmentedDynamicPrice = dynamicPrice * dynamicPriceAugment;
 
@@ -739,7 +742,7 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
     let potentialObtained = marketFit * availableMarket * productScore;
     let customersObtained = potentialObtained > availableMarket ? availableMarket : potentialObtained;
     
-    customersObtained = customersObtained * customersObtainedAugment;
+    customersObtained = ceilCount(customersObtained * customersObtainedAugment);
 
     // NO CHANNEL, NO SALE. `customersObtainedAugment` starts at a non-zero base
     // (0.3) and `sales_channel` only ever MULTIPLIES it, so a per-product
@@ -777,7 +780,7 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
     const unitsSold = Math.min(customersObtained, sellable);
 
     // What the team carries into the next round.
-    const closingStock = Math.round(Math.max(0, sellable - unitsSold));
+    const closingStock = Math.max(0, sellable - unitsSold);
 
     // COGS follows PRODUCTION, not the sale: cost is recognised when units are
     // BUILT. Carried stock was expensed in the round that produced it, so
