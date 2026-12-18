@@ -70,7 +70,7 @@ const PRODUCT_MEASURES: DebriefDimension[] = [
   { field: "byProduct.sellingPrice",      label: "Selling price",           kind: "measure", source: "product" },
   // !important `dynamicPrice`, not `productScore`; they are different numbers on the same object.
   { field: "byProduct.dynamicPrice",      label: "Product score",           kind: "measure", source: "product" },
-  { field: DYNAMIC_PRICE_CAP_FIELD,       label: "Dynamic price cap",       kind: "measure", source: "product" },
+  { field: DYNAMIC_PRICE_CAP_FIELD,       label: "Product score limit",     kind: "measure", source: "product" },
 ];
 
 /** The things a chart can divide BY. */
