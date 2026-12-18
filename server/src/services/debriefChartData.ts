@@ -228,7 +228,11 @@ export function buildChartRows({
     for (const f of p.fields) if (!specKeys.has(f.key)) specKeys.set(f.key, f.label);
   }
 
-  for (const round of scope) {
+  // !important a round x-axis opens one round before the first at absolute 0, so round 1 already draws a trend.
+  const origin = { roundNumber: -1, teams: {} } as (typeof scope)[number];
+  const plotted = xAxis === "round" ? [origin, ...scope] : scope;
+
+  for (const round of plotted) {
     for (const team of payload.teams) {
       const block = round.teams[team.teamId];
 
@@ -270,7 +274,7 @@ export function buildChartRows({
           // !important a measure-grouped cell already names its measure; otherwise the combo reads every one.
           const cellMeasures = allMeasures && !slice.measure ? measures : [slice.measure ?? measures[0]];
           for (const m of cellMeasures) {
-            const y = measure(block, m, slice, payload.products);
+            const y = round === origin ? 0 : measure(block, m, slice, payload.products);
             const x = xIsMeasure ? measure(block, xAxis as string, slice, payload.products) : null;
             rows.push({
               x: xIsMeasure ? x : xv.label,
