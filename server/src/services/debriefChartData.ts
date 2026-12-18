@@ -5,7 +5,7 @@ import Simulation from "../models/simulations";
 import PlayerConfig from "../models/playerConfig";
 import GlobalInput from "../models/globalInputs";
 import { buildDebriefSeries, type DebriefItem, type DebriefPayload } from "./debriefSeries";
-import { ALL_KEYS, FULFILMENT_RATE, OPEX_ITEM, measureLabel } from "./debriefDimensions";
+import { ALL_KEYS, DYNAMIC_PRICE_CAP, DYNAMIC_PRICE_CAP_FIELD, FULFILMENT_RATE, OPEX_ITEM, measureLabel } from "./debriefDimensions";
 import { groupByRound, openingCashFrom } from "./roundReport";
 
 /** Turn a chart's bindings into the rows its shape plots. One builder, two callers: the preview and the slide. */
@@ -113,6 +113,9 @@ function measure(
   products: DebriefPayload["products"],
 ): number | null {
   if (!teamBlock) return null;
+
+  // A constant reference line, never summed across notebooks or items.
+  if (field === DYNAMIC_PRICE_CAP_FIELD) return DYNAMIC_PRICE_CAP;
 
   // Summed per notebook, because each notebook carries its own item figures.
   const inputId = slice.inputId;
