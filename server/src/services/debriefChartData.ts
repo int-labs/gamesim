@@ -5,7 +5,7 @@ import Simulation from "../models/simulations";
 import PlayerConfig from "../models/playerConfig";
 import GlobalInput from "../models/globalInputs";
 import { buildDebriefSeries, type DebriefItem, type DebriefPayload } from "./debriefSeries";
-import { ALL_KEYS, DYNAMIC_PRICE_CAP, DYNAMIC_PRICE_CAP_FIELD, FULFILMENT_RATE, OPEX_ITEM, measureLabel } from "./debriefDimensions";
+import { ALL_KEYS, DYNAMIC_PRICE_CAP, DYNAMIC_PRICE_CAP_FIELD, FULFILMENT_RATE, OPEX_ITEM, UNIT_COST_FIELDS, measureLabel } from "./debriefDimensions";
 import { groupByRound, openingCashFrom } from "./roundReport";
 
 /** Turn a chart's bindings into the rows its shape plots. One builder, two callers: the preview and the slide. */
@@ -139,6 +139,15 @@ function measure(
     const fulfilled = sum(blocks.map((b) => (b?.unitsSold == null ? null : num(b.unitsSold))));
     const demand = sum(blocks.map((b) => (b?.customersObtained == null ? null : num(b.customersObtained))));
     return fulfilled !== null && demand ? fulfilled / demand : null;
+  }
+
+  // All notebooks: build cost over units built, so a unit cost is never summed; nothing built means no value.
+  if (UNIT_COST_FIELDS.has(field) && !slice.productId) {
+    const key = field.slice("byProduct.".length);
+    const blocks = Object.values(teamBlock.byProduct ?? {}) as any[];
+    const built = sum(blocks.map((b) => (b?.[key] == null ? null : num(b.produced))));
+    const cost = sum(blocks.map((b) => (b?.[key] == null ? null : (num(b.produced) ?? 0) * (num(b[key]) ?? 0))));
+    return cost !== null && built ? cost / built : null;
   }
 
   const perProduct = at("byProduct.");

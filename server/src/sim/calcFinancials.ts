@@ -215,6 +215,8 @@ export interface TeamFinancials {
   inventoryAugmentation:    number;
   /** COGS at the unit cost before cost-reduction impacts. Debrief only; `COGS` is the after-T&O figure. */
   COGSBeforeTnO:            number;
+  /** Unit cost before cost-reduction impacts. Debrief only; `dynamicCost` is the after-T&O figure. */
+  dynamicCostBeforeTnO:     number;
 }
 
 /** The metric block persisted under `projections[productId]`.
@@ -252,6 +254,7 @@ export const toProjectionMetrics = (f: TeamFinancials) => ({
   customersObtainedAugment: f.customersObtainedAugment,
   inventoryAugmentation:    f.inventoryAugmentation,
   COGSBeforeTnO:            f.COGSBeforeTnO,
+  dynamicCostBeforeTnO:     f.dynamicCostBeforeTnO,
 });
 
 /** Named so storing collections can declare it honestly — two of the metrics
@@ -882,6 +885,7 @@ export function calcFinancials(input: CalcFinancialsInput): CalcFinancialsOutput
       customersObtainedAugment,
       inventoryAugmentation,
       COGSBeforeTnO,
+      dynamicCostBeforeTnO,
     };
   });
 

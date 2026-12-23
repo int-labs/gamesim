@@ -112,6 +112,10 @@ export interface DebriefTeamProduct {
    *  score", scaled ×8 for a 0..100 reading. The two are different numbers. */
   dynamicPrice:      number | null;
   sellingPrice:      number | null;
+  /** Unit cost after cost-reduction impacts, the scored `dynamicCost`. */
+  dynamicCost:          number | null;
+  /** Unit cost before cost-reduction impacts; null for rounds scored before it was stored. */
+  dynamicCostBeforeTnO: number | null;
   /** fieldId → the team's submitted value. The client normalises it against
    *  the matching `DebriefField` bounds; see the header. */
   fieldValues:       Record<string, number>;
@@ -348,6 +352,8 @@ function productBlock(
     productScore:      sc ? num(sc.productScore) : null,
     dynamicPrice:      sc ? num(sc.dynamicPrice) : null,
     sellingPrice:      sc ? num(sc.sellingPrice) : null,
+    dynamicCost:          sc ? num(sc.dynamicCost) : null,
+    dynamicCostBeforeTnO: sc ? num(sc.dynamicCostBeforeTnO) : null,
     fieldValues,
     byItem:            itemFigures(dec, sc, product._id, num(input?.produced) ?? 0, opening),
   };

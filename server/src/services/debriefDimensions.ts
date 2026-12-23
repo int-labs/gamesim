@@ -26,6 +26,9 @@ export const FULFILMENT_RATE = "byProduct.fulfilmentRate";
 export const DYNAMIC_PRICE_CAP = 15;
 export const DYNAMIC_PRICE_CAP_FIELD = "byProduct.dynamicPriceCap";
 
+/** Per-unit costs; an all-notebooks chart weights them by units produced instead of summing. */
+export const UNIT_COST_FIELDS = new Set(["byProduct.dynamicCostBeforeTnO", "byProduct.dynamicCost"]);
+
 /** What a chart may plot, per simulation type. The operator's X / Y / grouping selects read this. */
 
 export interface DebriefDimension {
@@ -71,6 +74,8 @@ const PRODUCT_MEASURES: DebriefDimension[] = [
   // !important `dynamicPrice`, not `productScore`; they are different numbers on the same object.
   { field: "byProduct.dynamicPrice",      label: "Product score",           kind: "measure", source: "product" },
   { field: DYNAMIC_PRICE_CAP_FIELD,       label: "Product score limit",     kind: "measure", source: "product" },
+  { field: "byProduct.dynamicCostBeforeTnO", label: "Cost per unit before R&D", kind: "measure", source: "product" },
+  { field: "byProduct.dynamicCost",          label: "Cost per unit after R&D",  kind: "measure", source: "product" },
 ];
 
 /** The things a chart can divide BY. */
