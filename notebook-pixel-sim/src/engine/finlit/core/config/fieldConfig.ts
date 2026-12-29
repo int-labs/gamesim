@@ -200,17 +200,20 @@ export const priceAnchorCost = (genre: string): number =>
 
 /** How much a market cares about price: the VoC weight for `selling_price` and the market tab's label, one definition. */
 export interface PriceSensitivity {
-  /** `1 − (max − min) / PRICE_MAX`, [0, 1]: a narrow accepted range weighs high, a wide one low. */
+  /** `1 / (1 + (share / picky)^SHARPNESS)`, [0, 1]: a narrow accepted range weighs high, a wide one low. */
   weight: number;
   label: 'Tolerant' | 'Moderate' | 'Picky' | 'Very picky';
 }
 
-/** Even quarters of the accepted price SHARE, not the weight; `<=` cuts, so a share on a quarter takes the lower band. */
+/** Cuts on the accepted price SHARE, not the weight; `<=`, so a share on a cut takes the lower band. A share passes 1 when a market accepts more than the slider offers. */
 const PICKY_BANDS = {
-  veryPicky: 1 / 4,   // 0.25 — span is a quarter of the universe or less
-  picky:     1 / 2,   // 0.50
-  moderate:  3 / 4,   // 0.75 — above this the market takes almost any price
+  veryPicky: 0.4,
+  picky:     0.8,
+  moderate:  1.2,   // above this the market takes almost any price
 } as const;
+
+/** How hard the weight falls around the `picky` cut, where it is exactly 0.5; higher separates markets more. */
+const PRICE_WEIGHT_SHARPNESS = 4;
 
 /** THE formula, from bounds alone; `priceSensitivity(genre)` and the round debrief both call it. */
 export const priceSensitivityFromBounds = (
@@ -221,10 +224,10 @@ export const priceSensitivityFromBounds = (
   const hi = Number(maxValue) || 0;
   // !important `PRICE_MAX` is read at call time; it is `export let` and the operator's config rebinds it.
   const span = Math.max(0, hi - lo);
-  // The share of the price universe the market accepts; the label bands read this, the weight is its inverse.
-  const share = PRICE_MAX > 0 ? Math.min(1, span / PRICE_MAX) : 0;
+  // !important never clamped to 1, or every market wider than the slider reads the same.
+  const share = PRICE_MAX > 0 ? span / PRICE_MAX : 0;
   // An unauthored field (no ceiling) is no market at all, so it weighs 0 rather than ranking top.
-  const weight = hi > 0 ? 1 - share : 0;
+  const weight = hi > 0 ? 1 / (1 + (share / PICKY_BANDS.picky) ** PRICE_WEIGHT_SHARPNESS) : 0;
   return {
     weight,
     label:

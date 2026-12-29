@@ -79,7 +79,7 @@ export let HOLDING_RATE_PER_DAY = 0.015;
  * its own `minValue`/`maxValue`; this is the outer limit they all sit inside,
  * and what a span is measured as a fraction OF.
  */
-export let PRICE_MAX = 40;                // $ cap on any selling price
+export let PRICE_MAX = 25;               // $ cap on any selling price
 export let BUDGET_MAX = 40;               // $/day cap per lever
 export let BUDGET_LEVER_ENERGY = 4;       // flat ⚡ to activate a budget lever
 export let MARKETING_DEMAND_RATE = 0.005; // +demand fraction per $/day

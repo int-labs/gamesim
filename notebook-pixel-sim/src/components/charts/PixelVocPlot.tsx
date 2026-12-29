@@ -24,6 +24,7 @@ import { EmptyPlot } from './PixelBarChart';
  *             see fieldConfig.ts, the ONE definition of that number.
  *   bubble  — `(captured / attainable) × weight`. Same units as the weight, so
  *             the gap to the line is readable; NOT "more is simply more".
+ *             `selling_price` is reversed: a lower price sits higher.
  *
  * The caller does both conversions. This component places numbers; it does not
  * decide what they mean. See services/debriefSeries.ts on the server, which

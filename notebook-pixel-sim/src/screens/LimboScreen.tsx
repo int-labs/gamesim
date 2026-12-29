@@ -337,12 +337,15 @@ function vocRowsFor(
       // Floor only, the curve is meant to SEE an overshoot and decay past the
       // ceiling, which is the whole point of it being centred on `max`.
       const resolved = Math.max(raw, min);
-      const captured = resolved * diminishingReturnsFactor(resolved, min, max);
+      // !important price alone runs the other way: the floor captures the full weight, the ceiling none.
+      const share = f.key === 'selling_price'
+        ? (max > min ? Math.max(0, (max - resolved) / (max - min)) : Number(resolved <= max))
+        : (resolved * diminishingReturnsFactor(resolved, min, max)) / attainable;
       dots.push({
         teamId: t.teamId,
         label: t.teamName,
         color: colorFor(palette, t.teamId),
-        value: (captured / attainable) * weight,
+        value: share * weight,
       });
     }
 
